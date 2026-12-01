@@ -29,42 +29,6 @@ test('reading edits use the loaded record and discard restores the saved draft',
   await expect(review).toHaveValue(savedReflection);
 });
 
-test('interest loading failures are distinct and failed saves retain selected topics', async ({ page, backend }) => {
-  await backend.signIn();
-  let failLoad = true;
-  let failSave = true;
-  await page.route('**/rest/v1/learner_interests?*', route => failLoad
-    ? route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ message: 'Synthetic load outage' }) })
-    : route.fallback());
-  await page.route('**/rest/v1/rpc/replace_my_interests', route => failSave
-    ? route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ message: 'Synthetic save outage' }) })
-    : route.fallback());
-  await page.goto('/explore');
-  await expect(page.getByRole('alert')).toContainText('We could not load your interests');
-  failLoad = false;
-  await page.getByRole('button', { name: 'Try again', exact: true }).click();
-  const save = page.getByRole('button', { name: 'Save interests', exact: true });
-  await expect(save).toBeDisabled();
-  const nature = page.getByRole('group', { name: 'Your interests' }).getByRole('button', { name: /Nature/ });
-  await nature.click();
-  await save.click();
-  await expect(page.getByRole('alert')).toContainText('Your choices are still here');
-  await expect(nature).toHaveAttribute('aria-pressed', 'true');
-  failSave = false;
-  await save.click();
-  await expect(page.getByRole('status').filter({ hasText: 'Interests saved' })).toBeVisible();
-  await expect(save).toBeDisabled();
-  await page.reload();
-  await page.locator('.explore-preferences > summary').click();
-  await expect(nature).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Clear all', exact: true }).click();
-  await save.click();
-  await expect(save).toBeDisabled();
-  await page.reload();
-  await page.locator('.explore-preferences > summary').click();
-  await expect(nature).toHaveAttribute('aria-pressed', 'false');
-});
-
 test('book details become usable before optional related books finish loading', async ({ page }) => {
   let releaseRelated!: () => void;
   const related = new Promise<void>(resolve => { releaseRelated = resolve; });

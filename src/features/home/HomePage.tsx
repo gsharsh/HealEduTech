@@ -108,7 +108,7 @@ export function HomePage() {
           </form>
           <div className="home-actions">
             <Link to="/library">{copy.browse} <span aria-hidden="true">→</span></Link>
-            <Link to="/explore">{copy.tryActivity} <span aria-hidden="true">→</span></Link>
+            <Link to="/explore?view=activity">{copy.tryActivity} <span aria-hidden="true">→</span></Link>
             <Link to={publicPath('/start', language)}>{copy.guide}</Link>
           </div>
         </div>

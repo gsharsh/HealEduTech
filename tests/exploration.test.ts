@@ -53,7 +53,7 @@ test('saved curiosity starts a path, reading helps newcomers, invalid URLs use a
 });
 
 test('curated resources use fixed educator URLs with no learner identifiers or tracking query', () => {
-  const publishers = new Set(['spaceplace.nasa.gov', 'nationalzoo.si.edu', 'storylineonline.net', 'learnenglishkids.britishcouncil.org', 'phet.colorado.edu']);
+  const publishers = new Set(['spaceplace.nasa.gov', 'www.rhs.org.uk', 'storylineonline.net', 'learnenglishkids.britishcouncil.org', 'phet.colorado.edu']);
   assert.equal(new Set(learningResources.map(resource => resource.id)).size, learningResources.length);
   for (const resource of learningResources) {
     for (const value of [resource.url, resource.vietnameseUrl].filter((value): value is string => Boolean(value))) {

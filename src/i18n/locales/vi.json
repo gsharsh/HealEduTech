@@ -288,24 +288,36 @@
   },
   "activities": {
     "nature": {
-      "title": "Hạt mầm lớn lên thế nào?",
-      "body": "Quan sát những thay đổi nhỏ của cây quanh em.",
-      "materials": "Giấy và bút chì. Nhờ tình nguyện viên đi cùng em ra ngoài hoặc cùng xem một chậu cây.",
-      "steps": ["Nhìn kỹ một cây mà không ngắt cây.", "Vẽ một chiếc lá và ghi lại hình dạng hoặc màu sắc.", "So sánh hình vẽ với điều em nhìn thấy."],
+      "title": "Một chiếc lá kể em điều gì?",
+      "body": "Nhìn kỹ hơn một chút. Tìm chi tiết em chưa từng để ý.",
+      "materials": "Giấy, bút chì và một chậu cây hoặc chiếc lá để quan sát.",
+      "steps": [
+        "Chọn một chiếc lá gần em. Không hái lá.",
+        "Vẽ hình chiếc lá và thêm một chi tiết nhỏ.",
+        "Nhìn một chiếc lá khác. Có gì khác nhau?"
+      ],
       "reflection": "Em nhận ra chi tiết nào đầu tiên? Tiếp theo, xem một cuốn sách về thiên nhiên hoặc kể với tình nguyện viên điều em quan sát được. Không nếm cây hay chạm vào cây lạ."
     },
     "stories": {
-      "title": "Mỗi nơi có một câu chuyện.",
-      "body": "Tưởng tượng một chuyến phiêu lưu ở nơi quen thuộc.",
-      "materials": "Không cần vật liệu đặc biệt. Em có thể kể thành lời hoặc dùng giấy và bút chì.",
-      "steps": ["Chọn một nhân vật tưởng tượng và một nơi quen thuộc.", "Tưởng tượng một người nhân vật gặp và một việc tốt họ làm.", "Kể hoặc vẽ điều xảy ra tiếp theo."],
+      "title": "Câu chuyện của em sẽ đi đến đâu?",
+      "body": "Một nhân vật. Một nơi chốn. Một cuộc phiêu lưu của riêng em.",
+      "materials": "Trí tưởng tượng. Giấy và bút chì nếu em muốn vẽ.",
+      "steps": [
+        "Chọn một nhân vật và một nơi quen thuộc.",
+        "Nghĩ về người họ gặp và một việc tốt họ làm.",
+        "Kể hoặc vẽ điều xảy ra tiếp theo."
+      ],
       "reflection": "Em muốn thay đổi hoặc kể tiếp phần nào? Tiếp theo, xem một cuốn truyện hoặc chia sẻ ý tưởng với tình nguyện viên."
     },
     "science": {
-      "title": "Điều gì làm cây cầu vững?",
-      "body": "Khám phá hình dạng với chút giấy và sự tò mò.",
-      "materials": "Một tờ giấy, hai cuốn sách và vài mẩu giấy nhỏ. Nhờ tình nguyện viên giúp em chuẩn bị.",
-      "steps": ["Đặt tờ giấy phẳng lên hai cuốn sách đặt gần nhau.", "Thêm từng mẩu giấy nhỏ và quan sát điều xảy ra.", "Gấp một tờ giấy khác thành hình quạt đơn giản rồi so sánh với cùng các mẩu giấy nhẹ."],
+      "title": "Giấy có làm được cầu chắc hơn?",
+      "body": "Gấp giấy. Thử ý tưởng. Xem điều gì thay đổi.",
+      "materials": "Hai tờ giấy, hai cuốn sách và vài mẩu giấy nhỏ.",
+      "steps": [
+        "Bắc tờ giấy phẳng qua hai cuốn sách đặt gần nhau.",
+        "Gấp tờ thứ hai như quạt. Bắc qua cùng khoảng cách.",
+        "Đặt mẩu giấy nhỏ lên từng cầu. Cầu nào giữ được nhiều hơn?"
+      ],
       "reflection": "Hình dạng nào đỡ được nhiều giấy hơn? Vì sao em nghĩ vậy? Tiếp theo, xem một cuốn sách khoa học hoặc kể với tình nguyện viên điều đã thay đổi. Đặt sách trên bàn và chỉ dùng giấy nhẹ."
     }
   },

@@ -288,24 +288,36 @@
   },
   "activities": {
     "nature": {
-      "title": "How does a seed grow?",
-      "body": "Notice the small changes in the plants around you.",
-      "materials": "Paper and pencil. Ask a volunteer to join you outdoors or look at a potted plant.",
-      "steps": ["Look closely at one plant without picking it.", "Draw one leaf and note its shape or colour.", "Compare your drawing with what you can see."],
+      "title": "What can one leaf tell you?",
+      "body": "Look a little closer. Find a detail you’ve never noticed.",
+      "materials": "Paper, a pencil, and a potted plant or a leaf you can look at.",
+      "steps": [
+        "Choose a leaf nearby without picking it.",
+        "Draw its shape and add one small detail.",
+        "Look at another leaf. What is different?"
+      ],
       "reflection": "What detail did you notice first? Next, browse a nature book or tell a volunteer what you observed. Do not taste plants or touch unknown plants."
     },
     "stories": {
-      "title": "Every place has a story.",
-      "body": "Imagine a new adventure in a familiar place.",
-      "materials": "No special materials. You can tell the story aloud or use paper and pencil.",
-      "steps": ["Choose an imaginary character and a familiar place.", "Imagine one person they meet and one kind thing they do.", "Tell or sketch what happens next."],
+      "title": "Where will your story go?",
+      "body": "One character. One place. An adventure only you can tell.",
+      "materials": "Your imagination. Paper and a pencil if you want to draw.",
+      "steps": [
+        "Choose a character and a familiar place.",
+        "Imagine someone they meet and one kind thing they do.",
+        "Tell or sketch what happens next."
+      ],
       "reflection": "Which part would you like to change or continue? Next, browse a story book or share your idea with a volunteer."
     },
     "science": {
-      "title": "What makes a bridge strong?",
-      "body": "Explore shapes using a little paper and curiosity.",
-      "materials": "One sheet of paper, two books, and a few small paper pieces. Ask a volunteer to help set up.",
-      "steps": ["Place a flat sheet across two books set close together.", "Add one small paper piece at a time and notice what happens.", "Fold a fresh sheet into a simple fan shape and compare using the same light paper pieces."],
+      "title": "Can paper make a stronger bridge?",
+      "body": "Make a fold. Test an idea. See what changes.",
+      "materials": "Two sheets of paper, two books, and a few tiny paper pieces.",
+      "steps": [
+        "Rest a flat sheet across two books placed close together.",
+        "Fold the second sheet like a fan. Try the same gap.",
+        "Add tiny paper pieces to each bridge. Which holds more?"
+      ],
       "reflection": "Which shape held more paper, and what might explain that? Next, browse a science book or tell a volunteer what changed. Keep the books on a table and use only light paper."
     }
   },

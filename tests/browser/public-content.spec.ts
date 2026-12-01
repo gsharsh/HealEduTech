@@ -20,8 +20,8 @@ function cardAppearance(card: Locator) {
   });
 }
 
-test('the same book has a consistent framed card on Home, Library and Explore', async ({ page }, testInfo) => {
-  const routes = [['home', '/'], ['library', '/library'], ['explore', '/explore?topic=nature']] as const;
+test('the same book has a consistent framed card on Home and Library', async ({ page }, testInfo) => {
+  const routes = [['home', '/'], ['library', '/library']] as const;
   let homeAppearance: Awaited<ReturnType<typeof cardAppearance>> | undefined;
   for (const [name, route] of routes) {
     await page.goto(route);
@@ -40,6 +40,13 @@ test('the same book has a consistent framed card on Home, Library and Explore', 
     }
     await card.screenshot({ path: testInfo.outputPath(`book-card-${name}-${testInfo.project.name}.png`) });
   }
+});
+
+test('Explore is resource-led and does not duplicate the Library book shelf', async ({ page }) => {
+  await page.goto('/explore');
+  await expect(page.getByRole('tab', { name: 'Books', exact: true })).toHaveCount(0);
+  await expect(page.locator('.catalogue-book-card')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Something to discover', exact: true })).toBeVisible();
 });
 
 test('help contents links focus the chosen section without losing its language', async ({ page }, testInfo) => {
