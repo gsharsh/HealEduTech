@@ -33,10 +33,11 @@ test('catalogue removal requires confirmation and preserves protected titles', a
   let protectedTitle = true;
   await page.route('**/rest/v1/rpc/remove_unused_catalogue_book', route => {
     attempts++;
-    expect(route.request().postDataJSON()).toMatchObject({ p_book_id: fixtureBookId, p_expected: { title_en: 'A Small Discovery', total_copies: 1 } });
+    expect(route.request().postDataJSON()).toMatchObject({ p_book_id: fixtureBookId, p_expected: { title_en: 'A Small Discovery', location: '', total_copies: 1 } });
     return protectedTitle ? route.fulfill({ status: 400, json: { code: 'P0001', message: 'EVG_BOOK_HAS_HISTORY' } }) : route.fulfill({ json: true });
   });
   await page.goto('/staff/catalogue');
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByRole('button', { name: 'Remove title', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Remove this unused title?', exact: true });
   await expect(dialog).toContainText('A Small Discovery');
@@ -64,6 +65,7 @@ test('a stale catalogue removal must be refreshed and confirmed again', async ({
     return route.fulfill({ status: 409, json: { code: 'PT409', message: 'Changed snapshot' } });
   });
   await page.goto('/staff/catalogue');
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByRole('button', { name: 'Remove title', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Remove title', exact: true }).click();
