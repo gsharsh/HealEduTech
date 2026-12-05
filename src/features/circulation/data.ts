@@ -8,6 +8,9 @@ export interface Borrower {
   user_id: string;
   display_name: string;
   eligible: boolean;
+  student_code: string;
+  school: string;
+  class_name: string;
 }
 
 export interface CirculationCopy {
@@ -55,7 +58,7 @@ export async function listBorrowers(signal?: AbortSignal) {
   const borrowers: Borrower[] = [];
   let cursor = '';
   for (;;) {
-    let request = requireClient().from('circulation_borrowers').select('user_id,display_name,eligible').order('user_id').limit(500);
+    let request = requireClient().from('circulation_borrowers').select('user_id,display_name,eligible,student_code,school,class_name').not('student_code', 'is', null).order('user_id').limit(500);
     if (cursor) request = request.gt('user_id', cursor);
     if (signal) request = request.abortSignal(signal);
     const { data, error } = await request;

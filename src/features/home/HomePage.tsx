@@ -57,7 +57,7 @@ export function QuickGuidePage() {
     <p>{language === 'vi' ? 'Chọn một chủ đề rồi xem sách theo cách của em. Không cần tài khoản để xem sách.' : 'Pick a topic, then browse at your own pace. You do not need an account to browse.'}</p>
     <div className="home-guide-topics">{topics.map(topic => <Link key={topic} to={`/library?topic=${topic}`}><span className={`home-topic-dot home-topic-dot--${topic}`} aria-hidden="true" />{copy.topics[topic]}</Link>)}</div>
     <Link className="home-guide-skip" to="/library">{language === 'vi' ? 'Bỏ qua hướng dẫn' : 'Skip guide'} →</Link>
-    <p className="home-guide-note">{language === 'vi' ? 'Muốn lưu sách và ghi chú riêng? ' : 'Want to save books and private notes? '}<Link to="/sign-in">{language === 'vi' ? 'Đăng nhập hoặc tạo tài khoản' : 'Sign in or create an account'}</Link>{language === 'vi' ? '. Em cần hộp thư email. Đăng xuất khi dùng xong thiết bị chung.' : '. You will need an email inbox. Sign out when you finish on a shared device.'}</p>
+    <p className="home-guide-note">{language === 'vi' ? 'Muốn lưu sách và ghi chú riêng? ' : 'Want to save books and private notes? '}<Link to="/sign-in?mode=student&next=/learning">{language === 'vi' ? 'Mở việc đọc của em' : 'Open My reading'}</Link>{language === 'vi' ? ' bằng mã thư viện và PIN do nhân viên cấp. Đăng xuất khi dùng xong thiết bị chung.' : ' with the library ID and PIN provided by staff. Sign out when you finish on a shared device.'}</p>
   </section>;
 }
 

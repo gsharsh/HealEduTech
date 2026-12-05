@@ -37,12 +37,16 @@ BOOK = "85000000-0000-4000-8000-000000000003"
 STAFF = "85000000-0000-4000-8000-000000000004"
 
 
-def jwt(user_id: str, secret: bytes) -> str:
+def jwt(user_id: str, secret: bytes, overrides: dict | None = None) -> str:
     def encode(value):
         return base64.urlsafe_b64encode(json.dumps(value, separators=(",", ":")).encode()).rstrip(b"=")
-    payload = encode({"alg": "HS256", "typ": "JWT"}) + b"." + encode({
+    claims = {
         "sub": user_id, "role": "authenticated", "aud": "authenticated", "exp": int(time.time()) + 600,
-    })
+    }
+    if user_id in (ONE, TWO):
+        claims.update({"session_id": user_id, "app_metadata": {"account_kind": "student", "student_session_version": 1}})
+    claims.update(overrides or {})
+    payload = encode({"alg": "HS256", "typ": "JWT"}) + b"." + encode(claims)
     signature = base64.urlsafe_b64encode(hmac.new(secret, payload, hashlib.sha256).digest()).rstrip(b"=")
     return (payload + b"." + signature).decode()
 
@@ -82,9 +86,15 @@ def main() -> int:
         audit.replay()
         check("All migrations and SQL suites pass before HTTP tests", all(s["status"] == "pass" for s in audit.report["suites"]))
         audit.sql(f"""alter role authenticator login;
-          grant anon, authenticated to authenticator;
+          grant anon, authenticated, service_role to authenticator;
           insert into auth.users(id,email) values ('{ONE}','http-budget-one@example.invalid'),('{TWO}','http-budget-two@example.invalid'),('{STAFF}','http-budget-staff@example.invalid');
           insert into public.staff_members(user_id,role) values ('{STAFF}','librarian');
+          update auth.users set raw_app_meta_data='{{"account_kind":"student","student_session_version":1}}' where id in ('{ONE}','{TWO}');
+          insert into public.circulation_borrowers(user_id,display_name,registered_by) values ('{ONE}','HTTP Student One','{STAFF}'),('{TWO}','HTTP Student Two','{STAFF}');
+          update student_private.credentials set pin_hash=extensions.crypt('1234',extensions.gen_salt('bf',10)) where user_id in ('{ONE}','{TWO}');
+          insert into auth.sessions(id,user_id) values ('{ONE}','{ONE}'),('{TWO}','{TWO}');
+          select public.authorize_student_session('{ONE}',1,'{ONE}');
+          select public.authorize_student_session('{TWO}',1,'{TWO}');
           insert into public.books(id,title_en,title_vi,language,topic) values ('{BOOK}','HTTP budget fixture','Sách thử nghiệm','bilingual','stories');""", "http-setup")
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
@@ -146,6 +156,17 @@ def main() -> int:
         check("Anonymous catalogue GET is available", True, http_status=status)
         status, _, _ = http("/books?select=id&limit=1", "HEAD")
         check("Anonymous HEAD stays read-only", status == 200, http_status=status)
+        legacy_token = jwt(ONE, secret, {"app_metadata": {}})
+        status, _, _ = http("/reading_records?select=user_id&limit=1", "GET", legacy_token)
+        check("Legacy authenticated accounts cannot bypass the account gate on GET", status == 403, http_status=status)
+        unapproved_token = jwt(ONE, secret, {"session_id": "85000000-0000-4000-8000-000000000099"})
+        status, _, _ = http("/rpc/search_books", "POST", unapproved_token, {"p_query": "HTTP"})
+        check("Unapproved refreshed sessions are rejected before the read-only RPC shortcut", status == 403, http_status=status)
+        status, _, _ = http("/rpc/student_access_login", "POST", token_staff, {"p_student_code": "8999", "p_pin": "0000"})
+        check("Staff/browser JWTs cannot call the service-only PIN verifier", status == 403, http_status=status)
+        service_token = jwt(STAFF, secret, {"role": "service_role"})
+        status, _, body = http("/rpc/student_access_login", "POST", service_token, {"p_student_code": "8999", "p_pin": "0000"})
+        check("Service-role JWTs can call the PIN verifier through the account gate", status == 200 and body == {"ok": False}, http_status=status)
         status, _, _ = http("/rpc/replace_my_interests", "POST", forged_token, {"p_topics": ["nature"]})
         check("A token signed with another key is rejected", status == 401, http_status=status)
 

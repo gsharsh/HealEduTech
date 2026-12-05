@@ -86,6 +86,8 @@
 .reading-reflection-label { font-weight: 650; font-size: .9375rem; }
 .reading-review-prompt { padding: 12px 0 4px; font-size: .875rem; }
 .reading-action textarea { min-height: 126px; padding: 12px 14px; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--control-fill); color: var(--ink); font-size: 1rem; }
+.reading-session-actions { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.reading-session-actions p { margin: 0; max-width: 65ch; }
 .reading-character-count { font-size: .75rem; }
 .reading-summary { flex-wrap: wrap; padding: 26px; border-radius: 20px; }
 .reading-summary .text-link { max-width: 100%; white-space: normal; }

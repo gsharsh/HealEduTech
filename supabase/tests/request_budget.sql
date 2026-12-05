@@ -4,6 +4,11 @@ begin;
 insert into auth.users(id, email) values
   ('84000000-0000-4000-8000-000000000001', 'budget-one@example.invalid'),
   ('84000000-0000-4000-8000-000000000002', 'budget-two@example.invalid');
+-- Authorized staff fixtures exercise the shared write quota. Student/session
+-- authorization and rejection cases are covered in student_access.sql.
+insert into public.staff_members(user_id,role) values
+ ('84000000-0000-4000-8000-000000000001','librarian'),
+ ('84000000-0000-4000-8000-000000000002','librarian');
 
 do $$ begin
   if not exists (
@@ -108,11 +113,18 @@ end $$;
 rollback;
 
 -- PostgREST executes STABLE/IMMUTABLE RPCs read-only even when HTTP uses POST.
--- This must return before any counter INSERT, not turn search into HTTP 405.
+-- Anonymous public search returns before counter INSERT. A legacy JWT whose
+-- fixture was rolled back is rejected even in read-only mode.
 begin read only;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"84000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
 select set_config('request.method', 'POST', true);
 select set_config('request.path', '/rpc/search_books', true);
+do $$ begin
+ begin perform api_private.enforce_request_budget(); raise exception 'Read-only request bypassed account gating';
+ exception when insufficient_privilege then null; end;
+end $$;
+set local role anon;
+select set_config('request.jwt.claims','{"role":"anon"}',true);
 select api_private.enforce_request_budget();
 rollback;

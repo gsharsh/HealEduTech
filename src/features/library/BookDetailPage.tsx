@@ -26,7 +26,7 @@ function BookReadingAction({ bookId, returnTo }: { bookId: string; returnTo: str
   if (loading) return <p className="muted" role="status">{copy.readingLoading}</p>;
   if (!user) {
     const bookPath = `/library/${encodeURIComponent(bookId)}?${new URLSearchParams({ returnTo }).toString()}`;
-    const signInQuery = new URLSearchParams({ next: bookPath });
+    const signInQuery = new URLSearchParams({ mode: 'student', next: bookPath });
     return <Link className="primary" to={`/sign-in?${signInQuery.toString()}`}>{copy.signInToAdd}</Link>;
   }
   return <SignedInReadingAction key={`${user.id}:${bookId}`} bookId={bookId} userId={user.id} />;

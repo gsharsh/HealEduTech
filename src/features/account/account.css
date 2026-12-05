@@ -1,4 +1,5 @@
-.account-page { display: grid; gap: 28px; max-width: 1120px; margin: 0 auto; }
+.account-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; min-width: 0; max-width: 1120px; margin: 0 auto; }
+.account-page > *, .account-section > * { min-width: 0; }
 .account-page__heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .account-page__heading h1 { margin: 5px 0 8px; max-width: 720px; }
 .account-page__heading p { max-width: 700px; margin: 0; }
@@ -8,7 +9,8 @@
 .account-identity__copy h2 { margin: 0 0 4px; font-size: 1.35rem; overflow-wrap: anywhere; }
 .account-identity__copy p { margin: 0; overflow-wrap: anywhere; }
 .account-identity__role { display: inline-flex; align-items: center; min-height: 30px; margin-left: auto; padding: 5px 11px; border: 1px solid #b8cebf; border-radius: 999px; background: #edf4ee; color: var(--green-strong); font-size: .75rem; font-weight: 750; white-space: nowrap; }
-.account-section { display: grid; gap: 18px; }
+.account-section { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 18px; }
+.account-page .staff-access-panel p { overflow-wrap: anywhere; }
 .account-section-nav { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .account-section-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-size: .875rem; font-weight: 650; }
 .account-section-nav a:hover { text-decoration: underline; text-underline-offset: 4px; }

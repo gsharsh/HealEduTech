@@ -19,19 +19,19 @@ async function installDesk(page: Page) {
     { id: archivedCopyId, book_id: fixtureBookId, inventory_code: 'EVG-ARCHIVED-04', condition: 'usable', shelf_location: 'A', books: { title_en: 'Archived discovery', title_vi: 'Sách đã ẩn', archived_at: '2026-12-05T12:00:00Z' } },
   ];
   type Loan = {
-    id: string; borrower_user_id: string; borrower_name: string; borrower_email: string; preferred_language: string;
+    id: string; borrower_user_id: string; borrower_name: string; borrower_email: string; preferred_language: string; student_code?: string; school?: string; class_name?: string;
     copy_id: string; inventory_code: string; book_id: string; title_en: string; title_vi: string;
     checked_out_at: string; due_date: string; days_overdue: number; resolved_at: string | null;
     resolution: string | null; return_condition: string | null; latest_contact_at: string | null; latest_contact_by: string | null;
   };
   const loans: Loan[] = [{
-    id: '74000000-0000-4000-8000-000000000001', borrower_user_id: otherStudentId, borrower_name: 'Other learner', borrower_email: 'other@example.invalid', preferred_language: 'en',
+    id: '74000000-0000-4000-8000-000000000001', borrower_user_id: otherStudentId, borrower_name: 'Other learner', borrower_email: '', preferred_language: 'en', student_code: '5678', school: 'Synthetic Primary School', class_name: '4B',
     copy_id: borrowedCopyId, inventory_code: 'EVG-LOAN-02', book_id: fixtureBookId, title_en: 'A Small Discovery', title_vi: 'Một khám phá nhỏ',
     checked_out_at: '2026-11-01T00:00:00Z', due_date: '2099-11-30', days_overdue: 0, resolved_at: null, resolution: null, return_condition: null, latest_contact_at: null, latest_contact_by: null,
   }];
   const state = { copies, loans, enabled: true, failCheckout: false, failResolution: false, failLoanList: false, checkouts: [] as Record<string, unknown>[], resolutions: [] as Record<string, unknown>[], loanQueries: [] as Record<string, unknown>[] };
   await page.route(`${host}/rest/v1/circulation_policy?*`, route => reply(route, { enabled: state.enabled, max_active_loans: 3, timezone: 'Asia/Ho_Chi_Minh' }));
-  await page.route(`${host}/rest/v1/circulation_borrowers?*`, route => reply(route, [{ user_id: studentId, display_name: 'Synthetic learner', eligible: true }, { user_id: otherStudentId, display_name: 'Other learner', eligible: true }]));
+  await page.route(`${host}/rest/v1/circulation_borrowers?*`, route => reply(route, [{ user_id: studentId, display_name: 'Synthetic learner', student_code: '1234', school: 'Synthetic Primary School', class_name: '4A', eligible: true }, { user_id: otherStudentId, display_name: 'Other learner', student_code: '5678', school: 'Synthetic Primary School', class_name: '4B', eligible: true }]));
   await page.route(`${host}/rest/v1/book_copies?*`, route => reply(route, state.copies));
   await page.route(`${host}/rest/v1/loans?*`, route => reply(route, state.loans.filter(l => !l.resolved_at).map(l => ({ copy_id: l.copy_id }))));
   await page.route(`${host}/rest/v1/rpc/staff_list_loans`, route => {
@@ -46,7 +46,7 @@ async function installDesk(page: Page) {
       if (input.p_status === 'overdue' && (loan.resolved_at || !loan.days_overdue)) return false;
       if (input.p_student_id && input.p_student_id !== loan.borrower_user_id) return false;
       if (input.p_book_id && input.p_book_id !== loan.book_id) return false;
-      return `${loan.borrower_name} ${loan.inventory_code} ${loan.title_en}`.toLowerCase().includes(query);
+      return `${loan.borrower_name} ${loan.student_code ?? ''} ${loan.school ?? ''} ${loan.class_name ?? ''} ${loan.inventory_code} ${loan.title_en}`.toLowerCase().includes(query);
     });
     const index = Number(input.p_page ?? 1), size = Number(input.p_page_size ?? 25);
     return reply(route, { items: rows.slice((index - 1) * size, index * size), total: rows.length, page: index, page_size: size });
@@ -56,7 +56,7 @@ async function installDesk(page: Page) {
     state.checkouts.push(input);
     if (state.failCheckout) return reply(route, { code: 'FIXTURE_UNAVAILABLE', message: 'Synthetic checkout failure' }, 503);
     const bookCopy = state.copies.find(c => c.id === input.p_copy_id)!;
-    const loan: Loan = { ...state.loans[0], id: '74000000-0000-4000-8000-000000000002', borrower_user_id: String(input.p_borrower_user_id), borrower_name: 'Synthetic learner', copy_id: bookCopy.id, inventory_code: bookCopy.inventory_code, due_date: String(input.p_due_date), resolved_at: null, resolution: null, return_condition: null };
+    const loan: Loan = { ...state.loans[0], id: '74000000-0000-4000-8000-000000000002', borrower_user_id: String(input.p_borrower_user_id), borrower_name: 'Synthetic learner', student_code: '1234', class_name: '4A', copy_id: bookCopy.id, inventory_code: bookCopy.inventory_code, due_date: String(input.p_due_date), resolved_at: null, resolution: null, return_condition: null };
     state.loans.push(loan);
     return reply(route, loan);
   });
@@ -168,12 +168,14 @@ test('disabled lending policy remains enforced', async ({ page, backend }) => {
   expect(state.checkouts).toHaveLength(0);
 });
 
-test('learner access remains enforced while Account stays visible', async ({ page, backend }) => {
+test('learner access remains enforced and student Account redirects to My reading', async ({ page, backend }) => {
   await backend.signIn('learner');
   await page.goto('/staff');
   await expect(page.getByRole('tab', { name: /Lend a book/ })).toHaveCount(0);
   await expect(page.getByRole('banner').getByRole('link', { name: 'Library desk', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Account', exact: true })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Account', exact: true })).toHaveCount(0);
+  await page.goto('/account');
+  await expect(page).toHaveURL('/learning');
 });
 
 test('failed loan lookups show a recoverable error and return searches reset pagination', async ({ page, backend }) => {
@@ -225,21 +227,66 @@ test('Vietnamese daily tasks reflow and use keyboard tab navigation', async ({ p
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test('overdue contact history remains available below the daily tasks', async ({ page, backend }) => {
+test('no-email students retain contact history and retry contact recording with a stable request ID', async ({ page, backend }) => {
   await backend.signIn('librarian');
   const state = await installDesk(page);
   state.loans[0].days_overdue = 9; state.loans[0].due_date = '2026-01-01';
-  const contacts: Record<string, unknown>[] = [];
+  const historical = { id: '76000000-0000-4000-8000-000000000001', loan_id: state.loans[0].id, actor_user_id: '72000000-0000-4000-8000-000000000003', actor_name: 'Earlier librarian', contacted_at: '2026-12-01T07:00:00Z', channel: 'email' };
+  const contacts: Record<string, unknown>[] = [historical];
+  const attempts: Record<string, unknown>[] = [];
+  state.loans[0].latest_contact_at = historical.contacted_at; state.loans[0].latest_contact_by = historical.actor_name;
   await page.route(`${host}/rest/v1/rpc/staff_list_loan_contacts`, route => reply(route, contacts));
-  await page.route(`${host}/rest/v1/rpc/staff_record_loan_contact`, route => {
-    const contact = { id: '76000000-0000-4000-8000-000000000001', loan_id: state.loans[0].id, actor_user_id: '72000000-0000-4000-8000-000000000003', actor_name: 'Synthetic librarian', contacted_at: '2026-12-05T07:00:00Z', channel: 'email' };
+  await page.route(`${host}/rest/v1/rpc/staff_record_student_contact`, route => {
+    attempts.push(route.request().postDataJSON() as Record<string, unknown>);
+    if (attempts.length === 1) return reply(route, { code: 'FIXTURE_UNAVAILABLE' }, 503);
+    const contact = { ...historical, id: `76000000-0000-4000-8000-${String(contacts.length + 1).padStart(12, '0')}`, actor_name: 'Synthetic librarian', contacted_at: '2026-12-05T07:00:00Z', channel: String(attempts.at(-1)?.p_channel) };
     contacts.push(contact); state.loans[0].latest_contact_at = contact.contacted_at; state.loans[0].latest_contact_by = contact.actor_name;
     return reply(route, contact);
   });
   await page.goto('/staff');
-  await page.getByText('Email and contact history', { exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Record contact', exact: true })).toBeVisible();
+  await page.getByText('Contact and follow-up history', { exact: true }).click();
+  await expect(page.getByText('Earlier librarian', { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Email student', exact: true })).toHaveCount(0);
+  await expect(page.getByText('Students do not need an email address.', { exact: false })).toBeVisible();
+  const method = page.getByRole('combobox', { name: 'Contact method', exact: true });
+  await expect(method).toHaveValue('in_person');
   await page.getByRole('button', { name: 'Record contact', exact: true }).click();
-  await expect.poll(() => contacts.length).toBe(1);
+  await expect(page.getByRole('alert')).toContainText('Could not load or record contact');
+  expect(contacts).toHaveLength(1);
+  await page.getByRole('button', { name: 'Record contact', exact: true }).click();
+  await expect.poll(() => contacts.length).toBe(2);
   await expect(page.getByText('Synthetic librarian', { exact: false }).first()).toBeVisible();
+  expect(attempts).toHaveLength(2);
+  expect(attempts[0].p_request_id).toBe(attempts[1].p_request_id);
+  expect(attempts[1].p_channel).toBe('in_person');
+  await expect(page.locator('.loan-followup__content li').filter({ hasText: 'Synthetic librarian' })).toContainText('In person');
+  await method.selectOption('school');
+  await page.getByRole('button', { name: 'Record contact', exact: true }).click();
+  await expect.poll(() => contacts.length).toBe(3);
+  expect(attempts[2].p_channel).toBe('school');
+  expect(attempts[2].p_request_id).not.toBe(attempts[1].p_request_id);
+  await expect(page.locator('.loan-followup__content li').last()).toContainText('School');
+});
+
+test('library ID identifies the borrower when lending and finding a return', async ({ page, backend }) => {
+  await backend.signIn('librarian');
+  const state = await installDesk(page);
+  await page.goto('/staff');
+  const borrower = page.locator('.circulation-checkout').getByRole('combobox').first();
+  await expect(borrower.locator(`option[value="${studentId}"]`)).toContainText('1234');
+  await page.getByLabel('Find student by library ID or name', { exact: true }).fill('1234');
+  await expect(borrower).toHaveValue(studentId);
+  await page.getByRole('tab', { name: /Return a book/ }).click();
+  const panel = page.getByRole('tabpanel');
+  await panel.getByRole('searchbox').fill('5678');
+  await panel.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(panel.locator('.desk-return-row')).toHaveCount(1);
+  await expect(panel.locator('.desk-return-row')).toContainText('Other learner');
+  await expect(panel.locator('.desk-return-row')).toContainText('EVG-LOAN-02');
+  await panel.getByRole('button', { name: 'Return book', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('5678');
+  await expect(page.getByRole('dialog')).toContainText('EVG-LOAN-02');
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
+  expect(state.loanQueries.some(query => query.p_search === '5678')).toBe(true);
+  expect(state.resolutions).toEqual([]);
 });

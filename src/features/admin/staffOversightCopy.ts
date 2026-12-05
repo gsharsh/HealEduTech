@@ -2,7 +2,7 @@ export const staffOversightCopy = {
   en: {
     staff: 'Library workspace', students: 'Students', studentBody: 'Find students and support their reading and borrowing.',
     dashboard: 'Library dashboard', dashboardBody: 'Current reading and lending information, with records you can follow up.',
-    search: 'Search name or email', apply: 'Apply filters', allStudents: 'All students', eligibleStudents: 'Eligible students', allAccounts: 'All accounts', removedAccounts: 'Removed from students', readingStudents: 'Currently reading',
+    search: 'Search library ID, name, school or class', apply: 'Apply filters', allStudents: 'All students', eligibleStudents: 'Eligible students', allAccounts: 'All students', removedAccounts: 'Removed from students', readingStudents: 'Currently reading',
     finishedStudents: 'Has finished books', borrowers: 'Active borrowers', overdueStudents: 'Has overdue loans',
     name: 'Student', email: 'Email', language: 'Preferred language', joined: 'Joined', eligibility: 'Lending eligibility',
     notRegistered: 'Not registered for lending', eligible: 'Eligible', ineligible: 'Not eligible', english: 'English', vietnamese: 'Tiếng Việt',
@@ -35,7 +35,7 @@ export const staffOversightCopy = {
   vi: {
     staff: 'Không gian thư viện', students: 'Học sinh', studentBody: 'Tìm học sinh và hỗ trợ việc đọc, mượn sách của các em.',
     dashboard: 'Tổng quan thư viện', dashboardBody: 'Thông tin đọc và mượn sách hiện tại cùng các hồ sơ cần theo dõi.',
-    search: 'Tìm theo tên hoặc email', apply: 'Áp dụng bộ lọc', allStudents: 'Tất cả học sinh', eligibleStudents: 'Học sinh đủ điều kiện', allAccounts: 'Tất cả tài khoản', removedAccounts: 'Đã xóa khỏi danh sách học sinh', readingStudents: 'Đang đọc sách',
+    search: 'Tìm mã thư viện, tên, trường hoặc lớp', apply: 'Áp dụng bộ lọc', allStudents: 'Tất cả học sinh', eligibleStudents: 'Học sinh đủ điều kiện', allAccounts: 'Tất cả học sinh', removedAccounts: 'Đã xóa khỏi danh sách học sinh', readingStudents: 'Đang đọc sách',
     finishedStudents: 'Có sách đã đọc xong', borrowers: 'Đang mượn sách', overdueStudents: 'Có sách quá hạn',
     name: 'Học sinh', email: 'Email', language: 'Ngôn ngữ ưu tiên', joined: 'Ngày tham gia', eligibility: 'Điều kiện mượn sách',
     notRegistered: 'Chưa đăng ký mượn sách', eligible: 'Đủ điều kiện', ineligible: 'Chưa đủ điều kiện', english: 'English', vietnamese: 'Tiếng Việt',

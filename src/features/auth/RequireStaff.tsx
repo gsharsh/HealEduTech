@@ -13,7 +13,7 @@ function SignInRequired() {
   const { t } = useTranslation();
   const location = useLocation();
   const next = encodeURIComponent(`${location.pathname}${location.search}${location.hash}`);
-  return <section className="route-access-state"><span className="eyebrow">{t('access.accountArea')}</span><h1>{t('access.accountSignInTitle')}</h1><p>{t('access.accountSignInBody')}</p><Link className="primary" to={`/sign-in?next=${next}`}>{t('auth.signIn')}</Link><Link className="secondary" to="/library">{t('access.backToLibrary')}</Link></section>;
+  return <section className="route-access-state"><span className="eyebrow">{t('access.accountArea')}</span><h1>{t('access.accountSignInTitle')}</h1><p>{t('access.accountSignInBody')}</p><Link className="primary" to={`/sign-in?mode=staff&next=${next}`}>{t('auth.signIn')}</Link><Link className="secondary" to="/library">{t('access.backToLibrary')}</Link></section>;
 }
 
 function AccessUnavailable() {

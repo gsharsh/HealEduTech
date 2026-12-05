@@ -11,6 +11,11 @@ insert into public.staff_members(user_id,role) values
 insert into auth.users(id,email,raw_user_meta_data)
 select md5('oversight-student-'||i)::uuid, 'oversight-'||i||'@example.invalid', jsonb_build_object('display_name','Synthetic '||lpad(i::text,4,'0'))
 from generate_series(1,1101) i;
+-- Account creation no longer registers children automatically. Staff-managed
+-- registration is explicit; scale fixtures model those stored borrower rows.
+insert into public.circulation_borrowers(user_id,display_name,registered_by)
+select md5('oversight-student-'||i)::uuid,'Synthetic '||lpad(i::text,4,'0'),'71000000-0000-4000-8000-000000000002'::uuid
+from generate_series(1,1101) i;
 insert into public.books(id,title_en,title_vi,language,topic) values
  ('72000000-0000-4000-8000-000000000001','Oversight & stories','Sách kiểm tra','bilingual','stories'),
  ('72000000-0000-4000-8000-000000000002','Oversight nature','Thiên nhiên','bilingual','nature');
@@ -72,8 +77,8 @@ do $$ declare result jsonb; stats jsonb; begin
     or (public.staff_list_students('',1,25,'removed')->>'total')::int <> 0 then raise exception 'New accounts were not eligible by default'; end if;
   result := public.staff_list_students('',12,100);
   if jsonb_array_length(result->'items') <> 3 or (result->>'total')::int <> 1103 then raise exception 'Stable final page failed'; end if;
-  result := public.staff_list_students('Student One');
-  if (result->>'total')::int <> 1 or result->'items'->0->>'display_name' <> 'Student One' then raise exception 'Student search/name source wrong'; end if;
+  result := public.staff_list_students('Old student name');
+  if (result->>'total')::int <> 1 or result->'items'->0->>'display_name' <> 'Old student name' then raise exception 'Student search/name source wrong'; end if;
   result := public.staff_list_students('',1,25,'reading');
   if (result->>'total')::int <> 2 then raise exception 'Student reading filter wrong'; end if;
   result := public.staff_list_students('',1,25,'finished');

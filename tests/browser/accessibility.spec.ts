@@ -7,7 +7,7 @@ test.describe.configure({ timeout: 60_000 });
 
 // These are automated checks, supplemented by keyboard, reflow, and visual QA.
 // No rules or page regions are suppressed: a new violation should fail CI.
-const publicRoutes = ['/', '/vi', '/start', '/vi/help', '/privacy', '/library', '/explore', '/community', '/sign-in', '/reset-password', '/missing-page'];
+const publicRoutes = ['/', '/vi', '/start', '/vi/help', '/privacy', '/library', '/explore', '/community', '/sign-in', '/sign-in?mode=student&next=/learning', '/reset-password', '/missing-page'];
 for (const route of publicRoutes) {
   test(`accessible public page: ${route}`, async ({ page }, testInfo) => {
     await page.goto(route);
@@ -34,7 +34,7 @@ for (const route of ['/account', '/learning', '/explore', `/library/${fixtureBoo
   });
 }
 
-for (const route of ['/staff', '/staff/dashboard', '/staff/students', '/staff/catalogue', '/staff/circulation', '/admin/settings']) {
+for (const route of ['/account', '/staff', '/staff/dashboard', '/staff/students', '/staff/catalogue', '/staff/circulation', '/admin/settings']) {
   test(`accessible staff page: ${route}`, async ({ page, backend }, testInfo) => {
     await backend.signIn('administrator');
     await page.goto(route);

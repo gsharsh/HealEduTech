@@ -25,6 +25,8 @@ jobs:
         run: node --test tests/*.test.ts
       - name: Lint
         run: npm run lint
+      - name: Check library access Edge Function
+        run: npm run check:edge
       - name: Build an explicitly labelled demo candidate
         run: npm run build
         env:

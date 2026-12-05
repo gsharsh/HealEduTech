@@ -1,8 +1,9 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getCirculationPolicy } from '../circulation/data';
-import { getStudent, listStaffLoans, listStudentReading, listStudents, notifyStaffDataChanged, setBorrowerEligibility, type Page, type StaffLoan, type StudentSummary } from './staffData';
+import { getStudent, listStaffLoans, listStudentReading, listStudents, notifyStaffDataChanged, setBorrowerEligibility, updateLibraryStudent, type Page, type StaffLoan, type StudentSummary } from './staffData';
+import { registerStudent, resetStudentPin } from '../auth/libraryAccess';
 import { staffDate, staffOversightCopy } from './staffOversightCopy';
 import { useStaffResource } from './useStaffResource';
 import { recordedReadingDays, teachingCopy } from './teachingCopy';
@@ -13,6 +14,7 @@ type Copy = (typeof staffOversightCopy)[keyof typeof staffOversightCopy];
 const STUDENT_FILTERS = ['all', 'eligible', 'removed', 'reading', 'finished', 'borrowers', 'overdue'];
 const READING_FILTERS = ['all', 'currently_reading', 'finished'];
 function pageNumber(value: string | null) { return value && /^\d+$/.test(value) ? Math.max(1, Math.min(1000000, Number(value))) : 1; }
+function generatedPin() { const value = new Uint32Array(1); crypto.getRandomValues(value); return String(value[0] % 10000).padStart(4, '0'); }
 function eligibility(student: StudentSummary, copy: Copy) { return student.registered ? (student.eligible ? copy.eligible : copy.ineligible) : copy.notRegistered; }
 
 function LoadingState({ error, retry, copy }: { error: boolean; retry: () => void; copy: Copy }) {
@@ -41,6 +43,13 @@ export function StudentsPage() {
   const page = pageNumber(params.get('page'));
   const load = useCallback((signal: AbortSignal) => listStudents({ search, filter, page, signal }), [search, filter, page]);
   const students = useStaffResource(`students:${search}:${filter}:${page}`, load);
+  const [registering, setRegistering] = useState(false);
+  const [registrationBusy, setRegistrationBusy] = useState(false);
+  const [registration, setRegistration] = useState({ name: '', school: '', className: '', pin: '' });
+  const [registrationResult, setRegistrationResult] = useState<{ code: string; pin: string } | null>(null);
+  const [registrationError, setRegistrationError] = useState(false);
+  const registrationRequest = useRef(crypto.randomUUID());
+  const vi = i18n.language === 'vi';
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,8 +62,22 @@ export function StudentsPage() {
     setParams(next);
   }
 
+  async function submitRegistration(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (registrationBusy) return;
+    setRegistrationBusy(true);
+    try {
+      const result = await registerStudent({ name: registration.name.trim(), school: registration.school.trim(), class_name: registration.className.trim(), pin: registration.pin, request_id: registrationRequest.current });
+      setRegistrationResult({ code: result.student.student_code, pin: registration.pin });
+      setRegistration({ name: '', school: '', className: '', pin: '' }); setRegistering(false); registrationRequest.current = crypto.randomUUID(); setRegistrationError(false); notifyStaffDataChanged();
+    } catch { setRegistrationError(true); }
+    finally { setRegistrationBusy(false); }
+  }
+
   return <div className="staff-oversight">
-    <header className="staff-oversight__heading workspace-heading-surface"><div><h1>{copy.students}</h1><p>{copy.studentBody}</p></div><Link className="secondary" to="/staff/dashboard">{copy.dashboard}</Link></header>
+    <header className="staff-oversight__heading workspace-heading-surface"><div><h1>{copy.students}</h1><p>{copy.studentBody}</p></div><button className="primary" type="button" disabled={registrationBusy} onClick={() => { setRegistrationResult(null); setRegistrationError(false); registrationRequest.current = crypto.randomUUID(); setRegistration({ name: '', school: '', className: '', pin: generatedPin() }); setRegistering(true); }}>{vi ? 'Đăng ký học sinh' : 'Register student'}</button></header>
+    {registrationResult && <section className="staff-oversight__panel" role="status"><h2>{vi ? 'Đã đăng ký học sinh' : 'Student registered'}</h2><p>{vi ? 'Chỉ hiển thị một lần: hãy trao mã và PIN này cho học sinh.' : 'Show these credentials once, then give them to the student.'}</p><p><strong>{vi ? 'Mã thư viện' : 'Library ID'}: {registrationResult.code}</strong><br /><strong>{vi ? 'PIN' : 'PIN'}: {registrationResult.pin}</strong></p></section>}
+    {registrationError && <p role="alert" className="form-error">{vi ? 'Chưa thể đăng ký. Kiểm tra dữ liệu hoặc thử lại.' : 'Registration failed. Check the details or try again.'}</p>}
+    {registering && <section className="staff-oversight__panel"><h2>{vi ? 'Đăng ký học sinh' : 'Register student'}</h2><form className="data-form" onSubmit={event => void submitRegistration(event)}><label>{vi ? 'Họ tên' : 'Name'}<input value={registration.name} maxLength={120} required onChange={event => setRegistration(value => ({ ...value, name: event.target.value }))} /></label><label>{vi ? 'Trường' : 'School'}<input value={registration.school} maxLength={120} required onChange={event => setRegistration(value => ({ ...value, school: event.target.value }))} /></label><label>{vi ? 'Lớp' : 'Class'}<input value={registration.className} maxLength={80} required onChange={event => setRegistration(value => ({ ...value, className: event.target.value }))} /></label><label>{vi ? 'PIN 4 chữ số' : '4-digit PIN'}<input inputMode="numeric" maxLength={4} pattern="[0-9]{4}" value={registration.pin} required onChange={event => setRegistration(value => ({ ...value, pin: event.target.value.replace(/\D/g, '').slice(0, 4) }))} /></label><div className="form-actions"><button className="primary" type="submit" disabled={registrationBusy}>{registrationBusy ? copy.saving : (vi ? 'Tạo tài khoản học sinh' : 'Create student account')}</button><button className="secondary" type="button" onClick={() => setRegistering(false)}>{copy.back}</button></div></form></section>}
     <section className="staff-oversight__panel">
       <form key={`${search}:${filter}`} className="staff-oversight__filters" onSubmit={applyFilters}>
         <label>{copy.search}<input type="search" name="search" defaultValue={search} maxLength={160} /></label>
@@ -64,9 +87,10 @@ export function StudentsPage() {
     </section>
     {!students.data ? <LoadingState error={students.error} retry={students.reload} copy={copy} /> : <section className="staff-oversight__panel" aria-busy={students.loading}>
       {students.data.items.length === 0 ? <p className="staff-oversight__empty">{copy.noStudents}</p> : <div className="staff-oversight__table-wrap" tabIndex={0} role="region" aria-label={copy.students}><table className="staff-oversight__table">
-        <thead><tr><th scope="col">{copy.name}</th><th scope="col">{copy.eligibility}</th><th scope="col">{copy.reading}</th><th scope="col">{copy.finished}</th><th scope="col">{copy.activeLoans}</th><th scope="col">{copy.overdueLoans}</th></tr></thead>
+        <thead><tr><th scope="col">{copy.name}</th><th scope="col">{vi ? 'Mã / trường / lớp' : 'ID / school / class'}</th><th scope="col">{copy.eligibility}</th><th scope="col">{copy.reading}</th><th scope="col">{copy.finished}</th><th scope="col">{copy.activeLoans}</th><th scope="col">{copy.overdueLoans}</th></tr></thead>
         <tbody>{students.data.items.map(student => <tr key={student.user_id}>
           <td><Link to={`/staff/students/${student.user_id}`}>{student.display_name}</Link></td>
+          <td>{student.student_code ?? '—'}<small>{student.school ?? '—'} · {student.class_name ?? '—'}</small></td>
           <td>{eligibility(student, copy)}</td><td>{student.currently_reading_count}</td><td>{student.finished_count}</td>
           <td><Link to={`/staff/circulation?student=${student.user_id}&status=active`}>{student.active_loan_count}</Link></td>
           <td><Link to={`/staff/circulation?student=${student.user_id}&status=overdue`}>{student.overdue_loan_count}</Link></td>
@@ -92,6 +116,11 @@ export function StudentDetailPage() {
   const [eligibilityBusy, setEligibilityBusy] = useState(false);
   const [eligibilityError, setEligibilityError] = useState(false);
   const [eligibilitySaved, setEligibilitySaved] = useState(false);
+  const [pin, setPin] = useState('');
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState(false);
+  const [pinBusy, setPinBusy] = useState(false);
+  const [pinNotice, setPinNotice] = useState('');
   const [params, setParams] = useSearchParams();
   const validId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(studentId);
   const readingPage = pageNumber(params.get('readingPage'));
@@ -133,15 +162,33 @@ export function StudentDetailPage() {
     }
   }
 
+  async function changePin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!staffRole || pinBusy || !/^\d{4}$/.test(pin)) return;
+    if (!window.confirm(language === 'vi' ? 'Đặt lại PIN cho học sinh này?' : 'Reset this student PIN?')) return;
+    setPinBusy(true); setPinNotice('');
+    try { await resetStudentPin(profile.user_id, pin); setPinNotice(language === 'vi' ? `PIN mới (chỉ hiện một lần): ${pin}` : `New PIN (shown once): ${pin}`); setPin(''); }
+    catch { setPinNotice(language === 'vi' ? 'Chưa thể đặt lại PIN.' : 'The PIN could not be reset.'); }
+    finally { setPinBusy(false); }
+  }
+
+  async function saveStudentDetails(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!staffRole || editBusy) return;
+    setEditBusy(true); setEditError(false);
+    try { const fields = new FormData(event.currentTarget); await updateLibraryStudent(profile.user_id, String(fields.get('name') ?? '').trim(), String(fields.get('school') ?? '').trim(), String(fields.get('class') ?? '').trim()); notifyStaffDataChanged(); student.reload(); }
+    catch { setEditError(true); }
+    finally { setEditBusy(false); }
+  }
+
   return <div className="staff-oversight">
     <Link className="staff-oversight__text-link" to="/staff/students">← {copy.back}</Link>
-    <header className="staff-oversight__heading workspace-heading-surface"><div><span className="eyebrow">{copy.students}</span><h1>{profile.display_name}</h1><p>{profile.email ?? copy.noEmail}</p></div><div className="staff-profile-actions">{staffRole === 'administrator' && profile.registered && <button type="button" className="secondary" disabled={eligibilityBusy} onClick={() => void changeEligibility()}>{eligibilityBusy ? copy.saving : profile.eligible ? copy.removeAccount : copy.restoreAccount}</button>}<Link className="secondary" to={`/staff/circulation?student=${studentId}`}>{copy.viewCirculation}</Link></div></header>
+    <header className="staff-oversight__heading workspace-heading-surface"><div><span className="eyebrow">{copy.students}</span><h1>{profile.display_name}</h1><p>{language === 'vi' ? 'Mã thư viện' : 'Library ID'}: {profile.student_code ?? '—'}</p></div><div className="staff-profile-actions">{staffRole === 'administrator' && profile.registered && <button type="button" className="secondary" disabled={eligibilityBusy} onClick={() => void changeEligibility()}>{eligibilityBusy ? copy.saving : profile.eligible ? copy.removeAccount : copy.restoreAccount}</button>}<Link className="secondary" to={`/staff/circulation?student=${studentId}`}>{copy.viewCirculation}</Link></div></header>
     {eligibilityError && <p role="alert" className="form-error">{copy.eligibilityFailed}</p>}
     {eligibilitySaved && <p role="status" className="circulation-notice">{copy.eligibilityUpdated}</p>}
     <section className="staff-oversight__panel"><dl className="staff-oversight__identity">
-      <div><dt>{copy.email}</dt><dd>{profile.email ?? copy.noEmail}</dd></div><div><dt>{copy.language}</dt><dd>{profile.preferred_language === 'vi' ? copy.vietnamese : copy.english}</dd></div>
+      <div><dt>{language === 'vi' ? 'Mã thư viện' : 'Library ID'}</dt><dd>{profile.student_code ?? '—'}</dd></div><div><dt>{language === 'vi' ? 'Trường' : 'School'}</dt><dd>{profile.school ?? '—'}</dd></div><div><dt>{language === 'vi' ? 'Lớp' : 'Class'}</dt><dd>{profile.class_name ?? '—'}</dd></div><div><dt>{copy.language}</dt><dd>{profile.preferred_language === 'vi' ? copy.vietnamese : copy.english}</dd></div>
       <div><dt>{copy.joined}</dt><dd>{staffDate(profile.created_at, language, false, timeZone)}</dd></div><div><dt>{copy.eligibility}</dt><dd>{eligibility(profile, copy)}</dd></div>
-    </dl></section>
+    </dl>{staffRole && <><form key={`${profile.user_id}:${profile.display_name}:${profile.school}:${profile.class_name}`} className="data-form" onSubmit={event => void saveStudentDetails(event)}><label>{language === 'vi' ? 'Họ tên' : 'Name'}<input name="name" defaultValue={profile.display_name} maxLength={120} disabled={editBusy} required /></label><label>{language === 'vi' ? 'Trường' : 'School'}<input name="school" defaultValue={profile.school ?? ''} maxLength={120} disabled={editBusy} required /></label><label>{language === 'vi' ? 'Lớp' : 'Class'}<input name="class" defaultValue={profile.class_name ?? ''} maxLength={80} disabled={editBusy} required /></label><button className="secondary" type="submit" disabled={editBusy}>{editBusy ? copy.saving : (language === 'vi' ? 'Lưu thông tin' : 'Save student details')}</button>{editError && <p role="alert" className="form-error">{language === 'vi' ? 'Chưa thể lưu. Hãy thử lại.' : 'Could not save these details. Try again.'}</p>}</form><form className="data-form" onSubmit={event => void changePin(event)}><label>{language === 'vi' ? 'PIN mới 4 chữ số' : 'New 4-digit PIN'}<input inputMode="numeric" maxLength={4} pattern="[0-9]{4}" value={pin} onChange={event => setPin(event.target.value.replace(/\D/g, '').slice(0, 4))} required /></label><button className="secondary" type="submit" disabled={pinBusy || !/^\d{4}$/.test(pin)}>{pinBusy ? copy.saving : (language === 'vi' ? 'Đặt lại PIN' : 'Reset PIN')}</button>{pinNotice && <p role="status">{pinNotice}</p>}</form></>}</section>
     <section className="staff-metrics" aria-label={copy.currentSnapshot}>
       <div className="staff-metric"><strong>{profile.currently_reading_count}</strong><span>{copy.reading}</span></div>
       <div className="staff-metric"><strong>{profile.finished_count}</strong><span>{copy.finished}</span></div>
