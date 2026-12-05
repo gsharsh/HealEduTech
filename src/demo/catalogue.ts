@@ -8,6 +8,7 @@ export interface DemoBook {
   title: LocalText;
   description: LocalText;
   topic: Topic;
+  location?: string;
   color: string;
   symbol: string;
   minutes: number;

@@ -12,13 +12,13 @@ import { StaffActionDialog } from './StaffActionDialog';
 import { teachingCopy } from './teachingCopy';
 import './admin.css';
 
-const emptyBook: NewBook = { title_en: '', title_vi: '', author: '', language: 'vi', topic: 'stories', description_en: '', description_vi: '', cover_url: '', copies: 1 };
+const emptyBook: NewBook = { title_en: '', title_vi: '', author: '', language: 'vi', topic: 'stories', location: '', description_en: '', description_vi: '', cover_url: '', copies: 1 };
 type EditorState = CatalogueEditorState;
 
 function editorFromBook(book: CatalogueBook): EditorState {
   const registeredCopies = book.book_copies[0]?.count ?? 0;
   return { mode: 'edit', id: book.id, registeredCopies, value: {
-    title_en: book.title_en, title_vi: book.title_vi, author: book.author, language: book.language, topic: book.topic,
+    title_en: book.title_en, title_vi: book.title_vi, author: book.author, language: book.language, topic: book.topic, location: book.location ?? '',
     description_en: book.description_en, description_vi: book.description_vi, cover_url: book.cover_url, totalCopies: Math.max(1, registeredCopies),
   } };
 }
@@ -166,6 +166,7 @@ function CatalogueManagement() {
               <div className="form-grid">{(['title_en', 'title_vi', 'author'] as const).map(field => <label key={field}>{t(`catalogue.${field}`)}<input value={editor.value[field]} onChange={event => setEditor(current => current ? ({ ...current, value: { ...current.value, [field]: event.target.value } } as EditorState) : current)} maxLength={200} required={field !== 'author'} /></label>)}
                 <label>{t('catalogue.language')}<select value={editor.value.language} onChange={event => setEditor(current => current ? ({ ...current, value: { ...current.value, language: event.target.value as NewBook['language'] } } as EditorState) : current)}>{(['vi', 'en', 'bilingual'] as const).map(language => <option key={language} value={language}>{t(`catalogue.${language}`)}</option>)}</select></label>
                 <label>{t('topic')}<select value={editor.value.topic} onChange={event => setEditor(current => current ? ({ ...current, value: { ...current.value, topic: event.target.value as NewBook['topic'] } } as EditorState) : current)}>{(['nature', 'stories', 'science'] as const).map(topic => <option key={topic} value={topic}>{t(`topics.${topic}`)}</option>)}</select></label>
+                <label>{t('catalogue.location')}<input value={editor.value.location} onChange={event => setEditor(current => current ? ({ ...current, value: { ...current.value, location: event.target.value } } as EditorState) : current)} maxLength={120} placeholder={t('catalogue.locationExample')} /></label>
                 <label className="form-grid__wide">{t('catalogue.coverUrl')}<input type="url" value={editor.value.cover_url} onChange={event => setEditor(current => current ? ({ ...current, value: { ...current.value, cover_url: event.target.value } } as EditorState) : current)} maxLength={1000} placeholder="https://…" /></label>
                 {editor.mode === 'new' ? <label>{t('catalogue.copies')}<input type="number" min={1} max={100} step={1} required value={editor.value.copies} onChange={event => setEditor(current => current?.mode === 'new' ? { ...current, value: { ...current.value, copies: Number(event.target.value) } } : current)} /></label>
                   : <label>{t('catalogue.totalCopies')}<input type="number" min={1} max={100} step={1} required value={editor.value.totalCopies} onChange={event => setEditor(current => current?.mode === 'edit' ? { ...current, value: { ...current.value, totalCopies: Number(event.target.value) } } : current)} /><small>{t('catalogue.registeredCopies', { count: editor.registeredCopies })}</small></label>}

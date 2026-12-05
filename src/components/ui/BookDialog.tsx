@@ -32,6 +32,7 @@ export function BookDialog({ book, onClose }: {
         <h2 id="book-dialog-title">{book.title[language]}</h2>
         <p>{book.description[language]}</p>
         <p className="availability">{t('available', { count: book.copies - (book.id === 'garden' && borrowed ? 1 : 0) })}</p>
+        <p className="muted">{t('catalogue.locationLabel')}: {book.location?.trim() || t('catalogue.locationUnset')}</p>
         <p className="muted">{t('sampleBook')}</p>
         <p role="status">{t('askStaff')}</p>
         <p className="muted">{t('catalogue.circulationLater')}</p>

@@ -134,6 +134,7 @@ export function BookDetailPage() {
         {book.author && <div><dt>{copy.author}</dt><dd>{book.author}</dd></div>}
         <div><dt>{copy.language}</dt><dd>{t(`catalogue.${book.language}`)}</dd></div>
         <div><dt>{copy.topic}</dt><dd>{t(`topics.${book.topic}`)}</dd></div>
+        <div><dt>{copy.location}</dt><dd>{book.location?.trim() || copy.locationUnset}</dd></div>
         <div><dt>{copy.copies}</dt><dd>{book.book_copies[0]?.count ?? copy.copiesUnknown}</dd></div>
       </dl>
     </section>
