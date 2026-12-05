@@ -4,7 +4,7 @@ export type CatalogueEditorState =
   | { mode: 'new'; value: NewBook }
   | { mode: 'edit'; id: string; registeredCopies: number; value: BookUpdate };
 
-type CommittedBookDetails = Pick<CatalogueBook, 'title_en' | 'title_vi' | 'author' | 'language' | 'topic' | 'location' | 'description_en' | 'description_vi'> & {
+type CommittedBookDetails = Pick<CatalogueBook, 'title_en' | 'title_vi' | 'author' | 'language' | 'topic' | 'location' | 'description_en' | 'description_vi' | 'content_warning_en' | 'content_warning_vi'> & {
   book_copies: CatalogueBook['book_copies'];
 };
 
@@ -26,6 +26,8 @@ export function recoverCatalogueEditorAfterCoverSave(editor: CatalogueEditorStat
       location: details.location ?? '',
       description_en: details.description_en,
       description_vi: details.description_vi,
+      content_warning_en: details.content_warning_en ?? '',
+      content_warning_vi: details.content_warning_vi ?? '',
       cover_url: editor.value.cover_url,
       totalCopies: copies,
     },

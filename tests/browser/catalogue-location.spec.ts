@@ -14,7 +14,7 @@ test('staff can create, edit and clear a book location and readers see the saved
     return route.fulfill({ json: params.get('id')?.startsWith('eq.') ? book : params.get('id')?.startsWith('neq.') ? [] : [book], headers: { 'content-range': '0-0/1', 'access-control-expose-headers': 'content-range' } });
   });
   await page.route('**/rest/v1/book_availability?*', route => route.fulfill({ json: [{ book_id: book.id, total_copies: 1, available_copies: 1 }] }));
-  for (const rpc of ['add_book_with_copies', 'set_book_copy_count']) {
+  for (const rpc of ['add_catalogue_book', 'update_catalogue_book']) {
     await page.route(`**/rest/v1/rpc/${rpc}`, route => {
       const input = route.request().postDataJSON() as Record<string, unknown>;
       payloads.push(input);

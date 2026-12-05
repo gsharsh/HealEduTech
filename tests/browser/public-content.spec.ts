@@ -52,14 +52,13 @@ test('book cards have concise links, navigable titles and a full-card click targ
   await expect(page.getByRole('heading', { name: 'A Small Discovery', exact: true, level: 1 })).toBeVisible();
 });
 
-test('community examples stay visibly labelled and readable at narrow widths', async ({ page }, testInfo) => {
+test('retired community bookmarks reach readable public resources at narrow widths', async ({ page }, testInfo) => {
   await page.goto('/community#classroom-bookshelf');
-  await page.locator('.together-examples > summary').click();
-  const examples = page.locator('.community-page .showcase-grid');
-  await expect(examples.getByRole('listitem')).toHaveCount(2);
-  await expect(examples.getByRole('article')).toHaveCount(2);
-  await expect(examples.getByText('EXAMPLE SHOWCASE', { exact: true })).toHaveCount(2);
-  await page.screenshot({ path: testInfo.outputPath('community-collection.png'), fullPage: true });
+  await expect(page).toHaveURL('/explore');
+  await expect(page.getByRole('heading', { name: 'Something to discover', exact: true })).toBeVisible();
+  await expect(page.locator('.explore-resources .explore-resource')).toHaveCount(2);
+  await expect(page.locator('.together-examples, .showcase-grid')).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('public-resources.png'), fullPage: true });
   for (const width of [320, 760, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);

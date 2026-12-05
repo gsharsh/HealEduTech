@@ -1,22 +1,41 @@
-# Catalogue database rollout — staged, not applied
+# Catalogue lifecycle rollout — 5 December 2026
 
-Prepared 5 December 2026. Do not apply to hosted Supabase until HEAL organisation access is available and the target project is verified.
+## Production database
 
-## Scope
-- Existing Location migration adds optional physical shelf/location information.
-- New migration adds optional English/Vietnamese content warnings (500 characters each), archived_at, metadata RPCs and archive/restore RPC.
-- Archive preserves inventory, loan and reading history. Public search excludes archived titles; new borrowing and new reading entries are blocked; returns and existing history remain supported.
-- Legacy removal archives instead of permanently deleting.
+Target verified in Supabase Dashboard: **HealEduTech**, project `znftduqfbwfrprhawgxh`, organisation `hxzetujjrkpncpqqqvjr` (EVG HealEduTech).
 
-## Apply after access is available
-1. Verify HEAL project identity, current migration history, backups and staff permissions. Do not apply to another project.
-2. Review/apply the existing catalogue-location migration first if it is absent.
-3. Review/apply 20261205135059_catalogue_content_warnings_and_archiving.sql through the normal migration workflow. Inspect the dry-run and remote schema drift first.
-4. Run supabase/tests/catalogue_lifecycle.sql against a staging copy; it rolls back fixture data. Smoke-test anon, learner and staff access, checkout, return and restore.
-5. Complete and test the frontend integration before enabling the new lifecycle UI: public catalogue lists must explicitly filter archived_at IS NULL even for staff; staff management must offer active/archived views and Restore; add warning fields/display and call the new metadata RPCs. Existing Location UI activates after its schema update.
-6. Release the frontend and verify live flows. Do not describe warnings/archive as live before this step.
+The Supabase connector remained scoped to a different organisation, so the authorised migration was applied through the signed-in production SQL Editor after read-only schema/function inspection and a full rollback-only dry run. No credentials were copied or exposed.
 
-## Validation completed
-All 26 migrations replayed in isolated PGlite PostgreSQL with a minimal Supabase Auth shim. catalogue_lifecycle.sql, access.sql and search.sql passed. The lifecycle suite covers archive/restore, access/history, warning validation, checkout retries/rejection and returns. This is not hosted Supabase/PostgREST or multi-session concurrency validation. Existing hard-delete tests need their expectations updated for archive semantics before the full historical suite can pass.
+- Location already existed, applied remotely as `20261205113224_catalogue_book_location`; it was not reapplied. The repository equivalent is `20261205065332_catalogue_book_location.sql`.
+- Applied `20261205135059_catalogue_content_warnings_and_archiving` and recorded its version/name in `supabase_migrations.schema_migrations` in the same transaction.
+- Applied `20261205144220_staff_archived_catalogue_search` and recorded its version/name in the same transaction.
+- Used a five-second lock timeout. Function bodies entered in the dashboard use compact whitespace equivalent to the repository source. Migration-history entries contain version/name; SQL source remains in this repository.
+- All 20 existing books remained. No existing book was archived or assigned a content warning during rollout.
 
-The cleanup release separately tolerates a database without Location; nonblank Location values are never silently dropped. No hosted database writes were made during preparation.
+Several older remote migrations use different timestamps from their repository equivalents. Before a future CLI push, compare **names and actual schema**, and reconcile history deliberately; do not blindly replay every unmatched timestamp.
+
+## Behaviour
+
+- Staff can enter optional physical Location and optional content warnings in English and Vietnamese (500 characters per warning).
+- Book details show Location and content warnings. If a warning is available only in the other language, it is still displayed with a language marker.
+- Archive hides a title from public browsing, related recommendations and public search, including when the browser is signed in as staff.
+- Staff have separate Active books and Archived books views, with confirmation and conflict checking for Archive/Restore. Archived search is staff-only and supports accent-insensitive Vietnamese.
+- Archive preserves book copies, reading records, loans and their history. Existing readers/borrowers and staff retain permitted historical metadata. New loans/new reading additions are blocked; returns and updates to existing reading records remain allowed.
+- Legacy removal now archives; it never physically deletes the title or copies.
+- New lending selectors omit archived inventory. Database guards enforce this even for stale clients.
+- Account remains beside Library desk. Desk navigation is Borrow & return, Catalogue and Students; records/follow-up/reports live inside the desk. Administrators reach Administration through Account.
+
+## Verification evidence
+
+- Before applying: compared hosted policies, prerequisite signatures and function bodies with the repository. Hosted checkout lacked two stricter repository safeguards (borrower locking and past-date validation); the lifecycle replacement includes those safeguards.
+- Local isolated PostgreSQL/PGlite: all 27 migrations and all 13 SQL suites passed. Minimal Auth shim; this is separate from hosted Auth verification.
+- Hosted rollback-only fixture checks passed: create/update warnings and Vietnamese Location; archive/restore; recorded checkout retry; rejection of new archived loans; returning an archived book; preserved reading/history; learner/anonymous denial and hidden availability IDs. All synthetic users/books/loans/readings were rolled back.
+- Hosted rollback-only archived-search check passed: accent-insensitive Vietnamese search, public exclusion, staff-only access. All synthetic fixtures were rolled back.
+- Confirmed `book_availability` remains `security_invoker=true`; anonymous execution of metadata/archive mutation RPCs remains denied.
+- GitHub PostgreSQL regression run on commit `0480174` passed 26-migration replay, 12 SQL suites and all 20 concurrent-client cases. Its HTTP suite then exposed a stale physical-deletion expectation; the HTTP suite has been updated for archiving and expanded to exercise named-argument lifecycle APIs.
+
+Frontend browser, build and GitHub CI results are reported in PR #15. Production release is complete only after that PR is merged and the deployed release SHA matches the merge commit. Do not rerun the migration once its recorded version is present.
+
+## Recovery
+
+Restore an individual title through Archived books → Restore title. Do not drop lifecycle columns to undo an archive. If a frontend regression occurs, revert the frontend commit while retaining these additive database changes and preserved history; the legacy metadata APIs remain available. No backup/PITR subscription or automatic recovery capability is claimed by this rollout.

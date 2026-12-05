@@ -108,7 +108,11 @@ test('public pages share navigation and learner community has no temporary edito
     await expect(page.locator('footer').getByRole('link', { name: /Privacy/i })).toBeVisible();
     await expect(page.locator('footer').getByRole('link', { name: /Help/i })).toBeVisible();
     await expectNoHorizontalOverflow(page);
-    if (path === '/') await expect(page.getByRole('link', { name: /A Small Discovery/ })).toBeVisible();
+    if (path === '/') {
+      await expect(page.locator('.home-hero')).toBeVisible();
+      await expect(page.getByRole('link', { name: /Browse books/ })).toBeVisible();
+      await expect(page.locator('.catalogue-book-card')).toHaveCount(0);
+    }
     if (path === '/' || path === '/privacy') await page.screenshot({ path: testInfo.outputPath(path === '/' ? 'home.png' : 'privacy.png'), fullPage: path !== '/' });
   }
   await expect(page.getByRole('textbox', { name: 'Project title' })).toHaveCount(0);
@@ -116,9 +120,10 @@ test('public pages share navigation and learner community has no temporary edito
 });
 
 
-test('failed page downloads offer focused bilingual recovery', async ({ page }) => {
-  await page.route('**/src/features/community/CommunityPage.tsx*', route => route.abort('failed'));
-  await page.goto('/community');
+test('failed page downloads offer focused bilingual recovery', async ({ page, backend }) => {
+  await backend.signIn();
+  await page.route(/(?:\/src\/features\/account\/AccountPage\.tsx|\/assets\/AccountPage-[^/]+\.js)(?:\?.*)?$/, route => route.abort('failed'));
+  await page.goto('/account');
   const heading = page.getByRole('heading', { name: 'This page couldn’t open.', exact: true });
   await expect(heading).toBeVisible();
   await expect(heading).toBeFocused();
@@ -133,7 +138,7 @@ test('failed page downloads offer focused bilingual recovery', async ({ page }) 
 test('administrator workspace loads its protected staff-management controls', async ({ page, backend }, testInfo) => {
   await backend.signIn('administrator');
   await page.goto('/admin/settings');
-  await expect(page.getByRole('heading', { name: 'Library administration', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Administration', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Staff permissions', exact: true })).toBeVisible();
   await expect(page.getByText('librarian@example.invalid', { exact: true })).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);

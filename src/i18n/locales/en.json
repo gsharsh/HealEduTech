@@ -458,7 +458,10 @@
     "save": "Save book and copies",
     "saved": "Catalogue saved.",
     "saveError": "The book could not be saved. Check the titles, copy count, connection and staff access. If editing still does not work, ask the site owner to finish enabling catalogue management.",
-    "coverSaveError": "The book details and copies were saved, but the cover could not be updated. Check the cover URL and save again; the book is already in the catalogue."
+    "coverSaveError": "The book details and copies were saved, but the cover could not be updated. Check the cover URL and save again; the book is already in the catalogue.",
+    "contentWarningEn": "Content warning (English, optional)",
+    "contentWarningVi": "Content warning (Vietnamese, optional)",
+    "lifecycleUnavailable": "Warnings and archive controls are available after the database update."
   },
   "workspaces": {
     "navigation": "Staff workspace navigation",

@@ -23,9 +23,9 @@ test('home and library navigation reuse the public catalogue until a staff chang
     if (path === '/rest/v1/book_availability') availabilityReads += 1;
   });
   await page.goto('/');
-  await expect(page.getByRole('link', { name: /A Small Discovery/ })).toBeVisible();
-  expect(catalogueReads).toBe(1);
-  expect(availabilityReads).toBe(1);
+  await expect(page.locator('.home-hero')).toBeVisible();
+  expect(catalogueReads).toBe(0);
+  expect(availabilityReads).toBe(0);
   await page.getByRole('link', { name: 'Browse books', exact: true }).click();
   await expect(page).toHaveURL('/library');
   await expect(page.getByRole('link', { name: /A Small Discovery/ })).toBeVisible();
@@ -33,7 +33,7 @@ test('home and library navigation reuse the public catalogue until a staff chang
   expect(availabilityReads).toBe(1);
   await page.getByRole('link', { name: 'EVG Learn & Grow', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'What will you discover today?', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: /A Small Discovery/ })).toBeVisible();
+  await expect(page.locator('.catalogue-book-card')).toHaveCount(0);
   expect(catalogueReads).toBe(1);
   // This is the same event emitted by successful library/loan mutations.
   await page.evaluate(() => window.dispatchEvent(new Event('staff-data-changed')));
@@ -93,9 +93,9 @@ test('circulation focus bursts share one desk snapshot while mutation and manual
     const path = new URL(request.url()).pathname as keyof typeof paths;
     if (paths[path]) counts[paths[path]] += 1;
   });
-  const expected = (count: number) => ({ borrowers: count, copies: count, activeLoans: count, policy: count, loans: count, students: count });
+  const expected = (count: number) => ({ borrowers: count, copies: count, activeLoans: count, policy: count, loans: count, students: 0 });
   await page.goto('/staff/circulation');
-  await expect(page.getByRole('heading', { name: 'Circulation desk', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Library desk', exact: true })).toBeVisible();
   await expect.poll(() => ({ ...counts })).toEqual(expected(1));
   await page.evaluate(async () => {
     for (let i = 0; i < 20; i++) {

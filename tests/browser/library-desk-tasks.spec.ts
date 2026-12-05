@@ -7,6 +7,7 @@ const otherStudentId = '72000000-0000-4000-8000-000000000002';
 const freeCopyId = '73000000-0000-4000-8000-000000000001';
 const borrowedCopyId = '73000000-0000-4000-8000-000000000002';
 const damagedCopyId = '73000000-0000-4000-8000-000000000003';
+const archivedCopyId = '73000000-0000-4000-8000-000000000004';
 const host = 'https://release-check.supabase.co';
 const reply = (route: Route, json: unknown, status = 200) => route.fulfill({ status, json });
 
@@ -15,6 +16,7 @@ async function installDesk(page: Page) {
     { id: freeCopyId, book_id: fixtureBookId, inventory_code: 'EVG-FREE-01', condition: 'usable', shelf_location: 'A', books: { title_en: 'A Small Discovery', title_vi: 'Một khám phá nhỏ' } },
     { id: borrowedCopyId, book_id: fixtureBookId, inventory_code: 'EVG-LOAN-02', condition: 'usable', shelf_location: 'A', books: { title_en: 'A Small Discovery', title_vi: 'Một khám phá nhỏ' } },
     { id: damagedCopyId, book_id: fixtureBookId, inventory_code: 'EVG-DAMAGED-03', condition: 'damaged', shelf_location: 'A', books: { title_en: 'A Small Discovery', title_vi: 'Một khám phá nhỏ' } },
+    { id: archivedCopyId, book_id: fixtureBookId, inventory_code: 'EVG-ARCHIVED-04', condition: 'usable', shelf_location: 'A', books: { title_en: 'Archived discovery', title_vi: 'Sách đã ẩn', archived_at: '2026-12-05T12:00:00Z' } },
   ];
   type Loan = {
     id: string; borrower_user_id: string; borrower_name: string; borrower_email: string; preferred_language: string;
@@ -96,7 +98,7 @@ test('lending reviews the exact copy, cancels safely and excludes borrowed or da
   const state = await installDesk(page);
   await page.goto('/staff');
   const form = page.locator('.circulation-checkout');
-  await expect(form.getByRole('combobox').nth(1).locator(`option[value="${borrowedCopyId}"], option[value="${damagedCopyId}"]`)).toHaveCount(0);
+  await expect(form.getByRole('combobox').nth(1).locator(`option[value="${borrowedCopyId}"], option[value="${damagedCopyId}"], option[value="${archivedCopyId}"]`)).toHaveCount(0);
   await form.getByRole('combobox').nth(0).selectOption(studentId);
   await form.getByRole('combobox').nth(1).selectOption(freeCopyId);
   await form.getByLabel('Due date', { exact: true }).fill('2099-11-30');

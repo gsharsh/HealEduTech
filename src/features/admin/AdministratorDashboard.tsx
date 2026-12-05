@@ -41,5 +41,5 @@ export function AdministratorDashboard() {
     <StaffAccessPanel />
   </div>;
 
-  return <div className="administrator-workspace"><StaffAccessPanel /></div>;
+  return <div className="administrator-workspace"><h1>{t('workspaces.administration')}</h1><StaffAccessPanel /></div>;
 }

@@ -68,6 +68,12 @@ function SignedInReadingAction({ bookId, userId }: { bookId: string; userId: str
 
 export function BookDetailPage() {
   const { bookId = '' } = useParams();
+  const { user, loading } = useAccount();
+  return <BookDetailContent key={`${bookId}:${loading ? 'loading' : user?.id ?? 'anonymous'}`} />;
+}
+
+function BookDetailContent() {
+  const { bookId = '' } = useParams();
   const location = useLocation();
   const { t, i18n } = useTranslation();
   const copy = libraryTranslations[i18n.language === 'vi' ? 'vi' : 'en'];
@@ -107,6 +113,10 @@ export function BookDetailPage() {
   const book = state.book;
   const title = i18n.language === 'vi' ? book.title_vi : book.title_en;
   const description = (i18n.language === 'vi' ? book.description_vi : book.description_en).trim() || copy.noDescription;
+  const preferredWarning = (i18n.language === 'vi' ? book.content_warning_vi : book.content_warning_en).trim();
+  const fallbackWarning = (i18n.language === 'vi' ? book.content_warning_en : book.content_warning_vi).trim();
+  const contentWarning = preferredWarning || fallbackWarning;
+  const contentWarningLanguage = preferredWarning ? null : i18n.language === 'vi' ? 'en' : 'vi';
   const availability = book.available_copies === undefined ? copy.availabilityUnknown : copy.availableLabel(book.available_copies);
   const deskMessage = book.available_copies === 0 ? copy.noCopies : copy.borrowAtDesk;
   return <article className="book-detail-page">
@@ -119,12 +129,8 @@ export function BookDetailPage() {
         {book.author && <p className="book-detail-author">{book.author}</p>}
         <section aria-labelledby="synopsis-heading"><h2 id="synopsis-heading">{copy.synopsis}</h2><p>{description}</p></section>
         <section className="book-find-panel" aria-labelledby="find-heading">
-          <h2 id="find-heading">{copy.availabilityTitle}</h2>
-          <p className="availability">{availability}</p>
-          <p>{deskMessage}</p>
-          <p className="muted">{copy.deskCheckout}</p>
-          <p className="book-reading-prompt">{copy.readingPrompt}</p>
-          <BookReadingAction bookId={book.id} returnTo={returnTo} />
+          <h2 id="find-heading">{book.archived_at ? copy.archivedTitle : copy.availabilityTitle}</h2>
+          {book.archived_at ? <p className="muted" role="status">{copy.archivedNotice}</p> : <><p className="availability">{availability}</p><p>{deskMessage}</p><p className="muted">{copy.deskCheckout}</p><p className="book-reading-prompt">{copy.readingPrompt}</p><BookReadingAction bookId={book.id} returnTo={returnTo} /></>}
         </section>
       </div>
     </div>
@@ -135,6 +141,7 @@ export function BookDetailPage() {
         <div><dt>{copy.language}</dt><dd>{t(`catalogue.${book.language}`)}</dd></div>
         <div><dt>{copy.topic}</dt><dd>{t(`topics.${book.topic}`)}</dd></div>
         <div><dt>{copy.location}</dt><dd>{book.location?.trim() || copy.locationUnset}</dd></div>
+        {contentWarning && <div><dt>{copy.contentWarning}</dt><dd>{contentWarning}{contentWarningLanguage && <small> · {contentWarningLanguage === 'vi' ? copy.vietnameseWarning : copy.englishWarning}</small>}</dd></div>}
         <div><dt>{copy.copies}</dt><dd>{book.book_copies[0]?.count ?? copy.copiesUnknown}</dd></div>
       </dl>
     </section>

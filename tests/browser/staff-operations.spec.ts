@@ -90,7 +90,7 @@ test('a pending catalogue save locks replacement editors and preserves the submi
   let releaseSave!: () => void;
   const wait = new Promise<void>(resolve => { releaseSave = resolve; });
   const payloads: Record<string, unknown>[] = [];
-  await page.route(`${fixtureHost}/rest/v1/rpc/set_book_copy_count`, async route => {
+  await page.route(`${fixtureHost}/rest/v1/rpc/update_catalogue_book`, async route => {
     const payload = route.request().postDataJSON() as Record<string, unknown>;
     payloads.push(payload);
     await wait;
@@ -139,22 +139,30 @@ test('loan resolution reviews the exact copy and cancellation makes no change', 
   expect(payloads[0]).toMatchObject({ p_loan_id: loanId, p_resolution: 'lost', p_return_condition: null });
 });
 
-test('failed borrower lookup stops loading and can recover; empty loan pages have a way back', async ({ page, backend }) => {
+test('student lookup stops loading after failure and an explicit retry recovers', async ({ page, backend }) => {
   await backend.signIn('librarian');
-  await installCirculation(page);
   let failed = true;
   await page.route(`${fixtureHost}/rest/v1/rpc/staff_list_students`, route => failed
     ? reply(route, { code: 'FIXTURE_FAILURE' }, 503)
     : reply(route, { items: [], total: 0, page: 1, page_size: 25 }));
-  await page.goto('/staff/circulation?page=99');
-  const registration = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Register borrower', exact: true }) });
-  await expect(registration.getByRole('alert')).toBeVisible();
-  await expect(registration.getByRole('status')).toHaveCount(0);
+  await page.goto('/staff/students');
+  await expect(page.getByRole('alert')).toContainText('We could not load these records.');
+  await expect(page.getByRole('status')).toHaveCount(0);
   failed = false;
-  await registration.getByRole('button', { name: 'Refresh', exact: true }).click();
-  await expect(registration.getByText('No matching student accounts.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(page.getByText('No students match these filters.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('empty loan pages offer a working first-page recovery', async ({ page, backend }) => {
+  await backend.signIn('librarian');
+  await installCirculation(page);
+  await page.goto('/staff/circulation?page=99');
+  await expect(page.getByText('There are no loans on this page.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Go to first page', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Resolve as lost', exact: true })).toBeVisible();
+  await expect.poll(() => new URL(page.url()).searchParams.get('page')).toBe('1');
+  expect(new URL(page.url()).searchParams.get('view')).toBe('records');
 });
 
 test('staff permission removal requires review and explains last-administrator protection', async ({ page, backend }, testInfo) => {
