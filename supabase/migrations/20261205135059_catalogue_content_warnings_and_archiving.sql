@@ -20,8 +20,10 @@ grant execute on function catalogue_private.can_read_history(uuid) to anon,authe
 drop policy public_catalogue on public.books;
 create policy public_catalogue on public.books for select to anon,authenticated
  using(archived_at is null or catalogue_private.can_read_history(id));
--- This owner-executed aggregate view must apply the same visibility explicitly.
-create or replace view public.book_availability as
+-- Retain the security-invoker view and narrow privileged aggregate helper.
+create or replace function circulation_private._book_availability()
+returns table(book_id uuid,total_copies integer,available_copies integer)
+language sql stable security definer set search_path='' as $$
 select b.id as book_id,count(c.id)::integer as total_copies,
  count(c.id) filter(where c.condition='usable' and l.id is null)::integer as available_copies
 from public.books b
@@ -29,6 +31,7 @@ left join public.book_copies c on c.book_id=b.id
 left join public.loans l on l.copy_id=c.id and l.resolved_at is null
 where b.archived_at is null or catalogue_private.can_read_history(b.id)
 group by b.id;
+$$;
 create function public.catalogue_features() returns jsonb language sql stable set search_path='' as $$
  select '{"location":true,"content_warnings":true,"archive":true,"version":2}'::jsonb;
 $$;
