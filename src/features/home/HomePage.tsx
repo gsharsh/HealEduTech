@@ -37,8 +37,9 @@ export function HomePage() {
             <Link to={publicPath('/start', language)}>{copy.guide}</Link>
           </div>
         </div>
-        <div className="home-hero__art" aria-hidden="true">
+        <div className="home-hero__art">
           <img src="/images/home/library-bro-storyset.svg" width="750" height="500" alt="" fetchPriority="high" decoding="async" />
+          <a className="home-art-credit" href="https://storyset.com/people" lang="en">People illustrations by Storyset</a>
         </div>
       </section>
 

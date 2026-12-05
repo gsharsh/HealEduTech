@@ -272,7 +272,6 @@ export function AppShell() {
         <div className="evg-footer-intro">
           <Link className="evg-footer-brand" to={publicPath('/', language)} lang="en">EVG <span>Learn &amp; grow</span></Link>
           <p>{t('footer')}</p>
-          {isHome && <a className="evg-footer-credit" href="https://storyset.com/people" lang="en">People illustrations by Storyset</a>}
         </div>
         <nav aria-label={isVietnamese ? 'Liên kết bổ sung' : 'More links'}>
           <NavLink to="/library">{t('library')}</NavLink>

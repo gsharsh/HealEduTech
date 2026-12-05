@@ -50,7 +50,7 @@ test('landing page fits the viewport and reflows with enlarged text in both lang
       await page.setViewportSize({ width, height });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), `${path} at ${width}x${height}`).toBeLessThanOrEqual(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${path} at ${width}x${height}`).toBeLessThanOrEqual(1);
-      for (const selector of ['.home-hero__art img', '.home-search', '.home-actions', '.evg-footer']) {
+      for (const selector of ['.home-hero__art img', '.home-art-credit', '.home-search', '.home-actions', '.evg-footer']) {
         const bounds = await page.locator(selector).boundingBox();
         expect(bounds, `${selector} is present`).not.toBeNull();
         expect(bounds!.height, `${selector} has visible height`).toBeGreaterThan(20);
@@ -75,7 +75,8 @@ test('English and Vietnamese Home show only the hero without loading a shelf', a
     await expect(page.locator('.home-shelf, .home-topics, .home-stack')).toHaveCount(0);
     await expect(page.getByRole('contentinfo').getByRole('navigation')).toBeVisible();
     await expect(page.locator('.evg-footer-intro')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'People illustrations by Storyset' })).toBeVisible();
+    await expect(page.locator('.home-hero__art').getByRole('link', { name: 'People illustrations by Storyset' })).toBeVisible();
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'People illustrations by Storyset' })).toHaveCount(0);
     const navigation = page.locator('#evg-primary-nav');
     await expect(navigation.locator('a')).toHaveCount(4);
     expect(await navigation.locator('a').evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual([path, '/library', '/explore', '/learning']);

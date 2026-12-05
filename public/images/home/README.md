@@ -17,4 +17,4 @@ The Unsplash images retain a 3:2 crop. The Earth photograph retains its square f
 
 ## Storyset library illustration
 
-`library-bro-storyset.svg` is a static SVG served locally from Storyset's Library Bro illustration set. Source: https://storyset.com/illustration/library/bro. License: https://storyset.com/terms. Storyset permits free personal and commercial use with required credit. The file was downloaded 2026-10-13 and is served unchanged; no color edits were made. The homepage footer displays `<a href="https://storyset.com/people" lang="en">People illustrations by Storyset</a>` as the required visible credit.
+`library-bro-storyset.svg` is a static SVG served locally from Storyset's Library Bro illustration set. Source: https://storyset.com/illustration/library/bro. License: https://storyset.com/terms. Storyset permits free personal and commercial use with required credit. The file was downloaded 2026-10-13 and is served unchanged; no color edits were made. The homepage places `<a href="https://storyset.com/people" lang="en">People illustrations by Storyset</a>` directly beneath the artwork as the required visible credit.

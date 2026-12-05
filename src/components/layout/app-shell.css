@@ -66,7 +66,6 @@
 .evg-shell--home .evg-footer-brand { min-height: 24px; }
 .evg-footer nav { display: flex; flex-wrap: wrap; gap: 16px; }
 .evg-footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--evg-accent); }
-.evg-footer a.evg-footer-credit { display: block; min-height: 24px; font-size: .75rem; }
 .evg-footer a:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (min-width: 1209px) {
   .evg-header.has-staff-action .evg-primary-nav { gap: 12px; }
