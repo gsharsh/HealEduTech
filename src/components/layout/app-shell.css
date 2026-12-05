@@ -11,6 +11,10 @@
   color: var(--evg-text);
   background: var(--evg-canvas);
 }
+.evg-shell--home { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+.evg-shell--home.evg-shell--home-demo { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.evg-shell--home .evg-main { min-width: 0; min-height: 0; padding-block: 0; display: flex; }
+.evg-shell--home .evg-main > .home-page { flex: 1 1 auto; min-height: 0; }
 .evg-shell *, .evg-shell *::before, .evg-shell *::after { box-sizing: border-box; }
 .evg-shell a { text-decoration: none; }
 .evg-shell button, .evg-shell input, .evg-shell select, .evg-shell textarea { font-family: inherit; }
@@ -57,10 +61,13 @@
 .evg-main { width: min(1160px, calc(100% - 48px)); min-height: 60vh; margin: 0 auto; padding: 24px 0 56px; scroll-margin-top: 76px; }
 .evg-main:focus-visible { outline: none; }
 .evg-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; width: min(1160px, calc(100% - 48px)); margin: 0 auto; padding: 28px 0 36px; color: var(--evg-muted); font-size: .875rem; border-top: 1px solid var(--evg-line); }
+.evg-footer-intro { min-width: 0; }
+.evg-shell--home .evg-footer-intro p { margin: 0; }
+.evg-shell--home .evg-footer-brand { min-height: 24px; }
 .evg-footer nav { display: flex; flex-wrap: wrap; gap: 16px; }
 .evg-footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--evg-accent); }
+.evg-footer a.evg-footer-credit { display: block; min-height: 24px; font-size: .75rem; }
 .evg-footer a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.evg-footer--home { justify-content: center; }
 @media (min-width: 1209px) {
   .evg-header.has-staff-action .evg-primary-nav { gap: 12px; }
   .evg-header.has-staff-action .evg-header-actions { column-gap: 8px; }
@@ -83,7 +90,6 @@
   .evg-main, .evg-footer { width: min(100% - 32px, 1160px); }
   .evg-main { scroll-margin-top: 136px; }
   .evg-footer { align-items: flex-start; flex-direction: column; }
-  .evg-footer--home { align-items: center; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .evg-shell { --evg-glass: var(--paper); } .evg-header, .evg-mobile-menu-toggle, .evg-language-toggle { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--paper); box-shadow: var(--shadow-soft); } }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .evg-shell { --evg-glass: var(--paper); } .evg-header, .evg-mobile-menu-toggle, .evg-language-toggle { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; background: var(--paper); } }

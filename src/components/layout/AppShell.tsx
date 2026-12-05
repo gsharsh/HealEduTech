@@ -193,7 +193,7 @@ export function AppShell() {
   };
 
   return (
-    <div className="evg-shell">
+    <div className={`evg-shell${isHome ? ' evg-shell--home' : ''}${isHome && !supabase ? ' evg-shell--home-demo' : ''}`}>
       <a className="evg-skip-link" href="#main-content">{t('skip')}</a>
       <header ref={headerRef} className={`evg-header ${canOpenDesk ? 'has-staff-action' : ''}`}>
         <NavLink className="evg-brand" to={publicPath('/', language)} aria-label={isVietnamese ? 'EVG và HEAL · Trang chủ' : 'EVG and HEAL · Home'}>
@@ -268,24 +268,19 @@ export function AppShell() {
         <Outlet />
       </main>
 
-      <footer className={`evg-footer${isHome ? ' evg-footer--home' : ''}`}>
-        {isHome ? (
-          <a className="evg-footer-credit" href="https://storyset.com/people" lang="en">People illustrations by Storyset</a>
-        ) : (
-          <>
-            <div className="evg-footer-intro">
-              <Link className="evg-footer-brand" to={publicPath('/', language)} lang="en">EVG <span>Learn &amp; grow</span></Link>
-              <p>{t('footer')}</p>
-            </div>
-            <nav aria-label={isVietnamese ? 'Liên kết bổ sung' : 'More links'}>
-              <NavLink to="/library">{t('library')}</NavLink>
-              <NavLink to={publicPath('/start', language)}>{isVietnamese ? 'Hướng dẫn nhanh' : 'Quick guide'}</NavLink>
-              <NavLink to={publicPath('/help', language)}>{isVietnamese ? 'Trợ giúp' : 'Help'}</NavLink>
-              <NavLink to={publicPath('/privacy', language)}>{isVietnamese ? 'Quyền riêng tư' : 'Privacy'}</NavLink>
-              <NavLink to="/explore">{t('explore')}</NavLink>
-            </nav>
-          </>
-        )}
+      <footer className="evg-footer">
+        <div className="evg-footer-intro">
+          <Link className="evg-footer-brand" to={publicPath('/', language)} lang="en">EVG <span>Learn &amp; grow</span></Link>
+          <p>{t('footer')}</p>
+          {isHome && <a className="evg-footer-credit" href="https://storyset.com/people" lang="en">People illustrations by Storyset</a>}
+        </div>
+        <nav aria-label={isVietnamese ? 'Liên kết bổ sung' : 'More links'}>
+          <NavLink to="/library">{t('library')}</NavLink>
+          <NavLink to={publicPath('/start', language)}>{isVietnamese ? 'Hướng dẫn nhanh' : 'Quick guide'}</NavLink>
+          <NavLink to={publicPath('/help', language)}>{isVietnamese ? 'Trợ giúp' : 'Help'}</NavLink>
+          <NavLink to={publicPath('/privacy', language)}>{isVietnamese ? 'Quyền riêng tư' : 'Privacy'}</NavLink>
+          <NavLink to="/explore">{t('explore')}</NavLink>
+        </nav>
       </footer>
     </div>
   );

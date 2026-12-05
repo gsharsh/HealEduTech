@@ -42,12 +42,21 @@ test('homepage search and hero links reach Library, Activity and the Vietnamese 
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
 });
 
-test('public shell reflows at narrow widths and enlarged text in both languages', async ({ page }) => {
+test('landing page fits the viewport and reflows with enlarged text in both languages', async ({ page }) => {
   for (const path of ['/', '/vi']) {
     await page.goto(path);
-    for (const width of [320, 390, 768, 1024, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${path} at ${width}px`).toBeLessThanOrEqual(1);
+    await page.evaluate(() => document.fonts.ready);
+    for (const [width, height] of [[1440, 900], [1366, 768], [1280, 720], [1024, 768], [768, 1024], [390, 844], [360, 640]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), `${path} at ${width}x${height}`).toBeLessThanOrEqual(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${path} at ${width}x${height}`).toBeLessThanOrEqual(1);
+      for (const selector of ['.home-hero__art img', '.home-search', '.home-actions', '.evg-footer']) {
+        const bounds = await page.locator(selector).boundingBox();
+        expect(bounds, `${selector} is present`).not.toBeNull();
+        expect(bounds!.height, `${selector} has visible height`).toBeGreaterThan(20);
+        expect(bounds!.y, `${selector} remains below the header`).toBeGreaterThanOrEqual(0);
+        expect(bounds!.y + bounds!.height, `${selector} remains inside ${height}px`).toBeLessThanOrEqual(height + 1);
+      }
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
@@ -64,7 +73,8 @@ test('English and Vietnamese Home show only the hero without loading a shelf', a
     await expect(page.locator('.home-hero')).toBeVisible();
     await expect(page.locator('.home-hero__art img')).toBeVisible();
     await expect(page.locator('.home-shelf, .home-topics, .home-stack')).toHaveCount(0);
-    await expect(page.getByRole('contentinfo').getByRole('navigation')).toHaveCount(0);
+    await expect(page.getByRole('contentinfo').getByRole('navigation')).toBeVisible();
+    await expect(page.locator('.evg-footer-intro')).toBeVisible();
     await expect(page.getByRole('link', { name: 'People illustrations by Storyset' })).toBeVisible();
     const navigation = page.locator('#evg-primary-nav');
     await expect(navigation.locator('a')).toHaveCount(4);
