@@ -70,7 +70,7 @@ async function installDesk(page: Page) {
   return state;
 }
 
-test('Library desk foregrounds daily tasks and keeps Account plus supporting tools visible', async ({ page, backend }, testInfo) => {
+test('Library desk foregrounds daily tasks and keeps a single staff navigation row', async ({ page, backend }, testInfo) => {
   await backend.signIn('librarian');
   await installDesk(page);
   await page.goto('/staff');
@@ -80,11 +80,11 @@ test('Library desk foregrounds daily tasks and keeps Account plus supporting too
   await expect(header.getByRole('link', { name: 'Account', exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: /Lend a book/ })).toBeInViewport();
   await expect(page.getByRole('tab', { name: /Return a book/ })).toBeInViewport();
-  const tools = page.getByRole('navigation', { name: 'Other desk tools' });
+  await expect(page.locator('.desk-tools')).toHaveCount(0);
+  const tools = page.locator('.evg-staff-nav');
   for (const [name, path] of [['Catalogue', '/staff/catalogue'], ['Students', '/staff/students'], ['Dashboard', '/staff/dashboard']]) {
     const link = tools.getByRole('link', { name, exact: true });
     await expect(link).toHaveAttribute('href', path);
-    expect(await link.evaluate(el => { const s = getComputedStyle(el); return parseFloat(s.borderTopWidth); })).toBeGreaterThan(0);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   await page.screenshot({ path: testInfo.outputPath('desk-lend.png'), fullPage: true });

@@ -246,14 +246,6 @@ function CirculationDesk({ deskHome = false }: { deskHome?: boolean }) {
           </article>)}</div> : <p className="circulation-empty">{page > 1 ? text.noLoansOnPage : t('circulation.noLoans')}</p>}
           {pagination}
         </section>}
-        <nav className="desk-tools" aria-label={text.otherTools}>
-          <span>{text.otherTools}</span>
-          <Link className="secondary" to="/staff/catalogue">{i18n.language === 'vi' ? 'Danh mục' : 'Catalogue'}</Link>
-          <Link className="secondary" to="/staff/students">{i18n.language === 'vi' ? 'Học sinh' : 'Students'}</Link>
-          <Link className="secondary" to="/staff/dashboard">{i18n.language === 'vi' ? 'Thống kê' : 'Dashboard'}</Link>
-          <Link className="secondary" to="/library">{i18n.language === 'vi' ? 'Thư viện' : 'Library'}</Link>
-          {staffRole === 'administrator' && <Link className="secondary" to="/admin/settings">{text.adminSettings}</Link>}
-        </nav>
       </div>
     </>;
   }

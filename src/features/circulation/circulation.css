@@ -100,9 +100,6 @@
 .desk-record-row small { margin-top: 4px; color: var(--muted); font-size: .75rem; }
 .desk-record-row .desk-record-followup { grid-column: 1 / -1; }
 .desk-record-followup .loan-followup { margin-top: 0; }
-.desk-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.desk-tools > span { margin-right: 8px; color: var(--muted); font-size: .8125rem; }
-.desk-tools a { min-height: 44px; padding-inline: 16px; border-radius: 999px; }
 .desk-review-summary { margin: 20px 0; }
 .desk-review-summary > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .desk-review-summary dt { color: var(--muted); }
@@ -128,8 +125,5 @@
   .desk-record-row > div:nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
   .desk-record-row > button { grid-column: 2; grid-row: 3; }
   .desk-record-row .desk-record-followup { grid-column: 1 / -1; grid-row: 4; }
-  .desk-tools { align-items: stretch; }
-  .desk-tools > span { width: 100%; }
-  .desk-tools a { flex: 1 1 42%; }
   .desk-record-search { width: 100%; max-width: none; }
 }
