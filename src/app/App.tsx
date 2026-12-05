@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AppShell } from "../components/layout/AppShell";
 import { SignInPage } from "../features/auth/SignInPage";
@@ -25,7 +25,6 @@ const AdministratorDashboard = lazy(() => import("../features/admin/Administrato
 const BookManagement = lazy(() => import("../features/admin/BookManagement").then(module => ({ default: module.BookManagement })));
 const StaffPage = lazy(() => import("../features/admin/StaffPage").then(module => ({ default: module.StaffPage })));
 const AccountPage = lazy(() => import("../features/account/AccountPage").then(module => ({ default: module.AccountPage })));
-const CirculationPage = lazy(() => import("../features/circulation/CirculationPage").then(module => ({ default: module.CirculationPage })));
 const StudentsPage = lazy(() => import("../features/admin/StudentsPage").then(module => ({ default: module.StudentsPage })));
 const StudentDetailPage = lazy(() => import("../features/admin/StudentsPage").then(module => ({ default: module.StudentDetailPage })));
 const StaffDashboard = lazy(() => import("../features/admin/StaffDashboard").then(module => ({ default: module.StaffDashboard })));
@@ -57,6 +56,13 @@ function StaffOversightRoute({ page }: { page: 'students' | 'student' | 'dashboa
   return <RequireStaff allowDemo={false}><LazyPage>{page === 'students' ? <StudentsPage key={sessionKey} /> : page === 'student' ? <StudentDetailPage key={sessionKey} /> : <StaffDashboard key={sessionKey} />}</LazyPage></RequireStaff>;
 }
 
+function LegacyStaffRedirect({ view }: { view: 'reports' | 'records' }) {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  params.set('view', view);
+  return <Navigate to={`/staff?${params.toString()}`} replace />;
+}
+
 export function App() {
   return (<AccountProvider><DemoProvider>
     <RouteMeta />
@@ -80,14 +86,14 @@ export function App() {
         <Route path="/community" element={<Navigate to="/explore" replace />} />
         <Route path="/staff/training" element={<RequireStaff><Navigate to="/staff" replace /></RequireStaff>} />
         <Route path="/staff" element={<RequireStaff allowDemo={false}><LazyPage><StaffPage /></LazyPage></RequireStaff>} />
-        <Route path="/staff/dashboard" element={<StaffOversightRoute page="dashboard" />} />
+        <Route path="/staff/dashboard" element={<LegacyStaffRedirect view="reports" />} />
         <Route path="/staff/students" element={<StaffOversightRoute page="students" />} />
         <Route path="/staff/students/:studentId" element={<StaffOversightRoute page="student" />} />
         <Route path="/staff/catalogue" element={<RequireStaff><LazyPage>{supabase ? <BookManagement /> : <AdminPage />}</LazyPage></RequireStaff>} />
-        <Route path="/staff/circulation" element={<RequireStaff><LazyPage>{supabase ? <CirculationPage /> : <AdminPage />}</LazyPage></RequireStaff>} />
+        <Route path="/staff/circulation" element={<RequireStaff><LegacyStaffRedirect view="records" /></RequireStaff>} />
         <Route path="/admin/settings" element={<RequireAuth><LazyPage><AdministratorDashboard /></LazyPage></RequireAuth>} />
         <Route path="/admin" element={<RequireStaff>{supabase ? <LegacyAdminRoute /> : <AdminPage />}</RequireStaff>} />
-        <Route path="/admin/circulation" element={<RequireStaff><Navigate to="/staff/circulation" replace /></RequireStaff>} />
+        <Route path="/admin/circulation" element={<RequireStaff><Navigate to="/staff?view=records" replace /></RequireStaff>} />
         <Route path="/design-preview/*" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

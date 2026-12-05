@@ -2,6 +2,7 @@ import { supabase } from '../../lib/supabase';
 import { isValidBookId } from './libraryState';
 import { CatalogueCoverSaveError } from './catalogueErrors';
 import { createReadCache } from '../../lib/readCache';
+import { catalogueLocationSupport, readCatalogueMetadata, saveCatalogueMetadata } from './catalogueCompatibility';
 export { CatalogueCoverSaveError } from './catalogueErrors';
 export interface CatalogueBook {
   id: string; title_en: string; title_vi: string; author: string;
@@ -43,14 +44,16 @@ export function listBooks(page: number, signal: AbortSignal, query = '', topic: 
   return pageCache.read(JSON.stringify([requestedPage, trimmedQuery, topic]), async sharedSignal => {
     if (!supabase) throw new Error('Database is not configured');
     const client = supabase;
-    const columns = 'id,title_en,title_vi,author,language,topic,location,description_en,description_vi,cover_url,created_at';
     async function fetchPage(index: number) {
+      return readCatalogueMetadata(includeLocation => {
+      const columns = `id,title_en,title_vi,author,language,topic,${includeLocation ? 'location,' : ''}description_en,description_vi,cover_url,created_at`;
       let request = trimmedQuery
         ? client.rpc('search_books', { p_query: trimmedQuery }, { count: 'exact' }).select(columns)
         : client.from('books').select(columns, { count: 'exact' });
       if (topic !== 'all') request = request.eq('topic', topic);
       return request.order('created_at', { ascending: false }).order('id')
         .range(index * 24, index * 24 + 23).abortSignal(sharedSignal);
+      });
     }
     let response = await fetchPage(requestedPage);
     if (requestedPage > 0 && response.error?.code === 'PGRST103' && !sharedSignal.aborted) response = await fetchPage(0);
@@ -84,33 +87,38 @@ export async function getBook(bookId: string, signal?: AbortSignal): Promise<Cat
   if (!isValidBookId(bookId)) return null;
   return bookCache.read(bookId, async sharedSignal => {
     if (!supabase) throw new Error('Database is not configured');
-    const { data, error } = await supabase.from('books')
-      .select('id,title_en,title_vi,author,language,topic,location,description_en,description_vi,cover_url')
-      .eq('id', bookId).abortSignal(sharedSignal).maybeSingle();
+    const client = supabase;
+    const { data, error } = await readCatalogueMetadata(includeLocation => client.from('books')
+      .select(`id,title_en,title_vi,author,language,topic,${includeLocation ? 'location,' : ''}description_en,description_vi,cover_url`)
+      .eq('id', bookId).abortSignal(sharedSignal).maybeSingle());
     if (error) throw error;
     if (!data) return null;
-    return (await addAvailability([{ ...data, location: data.location ?? '', book_copies: [] } as CatalogueBook], sharedSignal))[0];
+    const details = data as unknown as Omit<CatalogueBook, 'book_copies' | 'available_copies'>;
+    return (await addAvailability([{ ...details, location: details.location ?? '', book_copies: [] }], sharedSignal))[0];
   }, signal);
 }
 
 export function listRelatedBooks(book: CatalogueBook, signal?: AbortSignal): Promise<CatalogueBook[]> {
   return relatedCache.read(JSON.stringify([book.id, book.topic]), async sharedSignal => {
     if (!supabase) throw new Error('Database is not configured');
-    const { data, error } = await supabase.from('books')
-      .select('id,title_en,title_vi,author,language,topic,location,description_en,description_vi,cover_url')
-      .eq('topic', book.topic).neq('id', book.id).order('title_en').limit(3).abortSignal(sharedSignal);
+    const client = supabase;
+    const { data, error } = await readCatalogueMetadata(includeLocation => client.from('books')
+      .select(`id,title_en,title_vi,author,language,topic,${includeLocation ? 'location,' : ''}description_en,description_vi,cover_url`)
+      .eq('topic', book.topic).neq('id', book.id).order('title_en').limit(3).abortSignal(sharedSignal));
     if (error) throw error;
-    return addAvailability((data ?? []).map(item => ({ ...item, location: item.location ?? '', book_copies: [] })) as CatalogueBook[], sharedSignal);
+    const details = (data ?? []) as unknown as Omit<CatalogueBook, 'book_copies' | 'available_copies'>[];
+    return addAvailability(details.map(item => ({ ...item, location: item.location ?? '', book_copies: [] })), sharedSignal);
   }, signal);
 }
 export async function addBook(id: string, book: NewBook) {
   if (!supabase) throw new Error('Database is not configured');
-  const { data, error } = await supabase.rpc('add_book_with_copies', {
+  const client = supabase;
+  const { data, error } = await saveCatalogueMetadata(book.location ?? '', includeLocation => client.rpc('add_book_with_copies', {
     p_id: id, p_title_en: book.title_en.trim(), p_title_vi: book.title_vi.trim(),
     p_author: book.author.trim(), p_language: book.language, p_topic: book.topic,
     p_description_en: book.description_en.trim(), p_description_vi: book.description_vi.trim(),
-    p_copy_count: book.copies, p_location: book.location?.trim() ?? '',
-  });
+    p_copy_count: book.copies, ...(includeLocation ? { p_location: book.location?.trim() ?? '' } : {}),
+  }));
   if (error) throw error;
   invalidateCatalogue();
   if (book.cover_url.trim()) {
@@ -122,7 +130,8 @@ export async function addBook(id: string, book: NewBook) {
 
 export async function updateBook(id: string, book: BookUpdate) {
   if (!supabase) throw new Error('Database is not configured');
-  const { data, error } = await supabase.rpc('set_book_copy_count', {
+  const client = supabase;
+  const { data, error } = await saveCatalogueMetadata(book.location ?? '', includeLocation => client.rpc('set_book_copy_count', {
     p_id: id,
     p_title_en: book.title_en.trim(),
     p_title_vi: book.title_vi.trim(),
@@ -132,8 +141,8 @@ export async function updateBook(id: string, book: BookUpdate) {
     p_description_en: book.description_en.trim(),
     p_description_vi: book.description_vi.trim(),
     p_total_copies: book.totalCopies,
-    p_location: book.location?.trim() ?? '',
-  });
+    ...(includeLocation ? { p_location: book.location?.trim() ?? '' } : {}),
+  }));
   if (error) throw error;
   invalidateCatalogue();
   try { await updateBookCover(id, book.cover_url); }
@@ -145,7 +154,7 @@ export async function removeUnusedBook(book: CatalogueBook): Promise<boolean> {
   if (!supabase) throw new Error('Database is not configured');
   const { data, error } = await supabase.rpc('remove_unused_catalogue_book', { p_book_id: book.id, p_expected: {
     title_en: book.title_en, title_vi: book.title_vi, author: book.author, language: book.language, topic: book.topic,
-    location: book.location ?? '', description_en: book.description_en, description_vi: book.description_vi, cover_url: book.cover_url || '', total_copies: book.book_copies[0]?.count,
+    ...(catalogueLocationSupport() !== false ? { location: book.location ?? '' } : {}), description_en: book.description_en, description_vi: book.description_vi, cover_url: book.cover_url || '', total_copies: book.book_copies[0]?.count,
   } });
   if (error) throw error;
   invalidateCatalogue();

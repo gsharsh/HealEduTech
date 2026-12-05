@@ -10,6 +10,7 @@ import { checkoutCopy, getCirculationPolicy, listActiveLoanCopyIds, listBorrower
 import { activeLoanStatus, dateInTimeZone } from './validation';
 import { LoanFollowUp } from './LoanFollowUp';
 import { staffPageNumber } from './followUpLogic';
+import { useStaffAlerts } from '../admin/useStaffAlerts';
 import { createRefreshGate } from '../../lib/readCache';
 import './translations';
 import './circulation.css';
@@ -34,6 +35,7 @@ export function CirculationPage({ deskHome = false }: { deskHome?: boolean } = {
 function CirculationDesk({ deskHome = false }: { deskHome?: boolean }) {
   const { t, i18n } = useTranslation();
   const { staffRole } = useAccount();
+  const alerts = useStaffAlerts('desk-records');
   const text = extraCopy[i18n.language === 'vi' ? 'vi' : 'en'];
   const [params, setParams] = useSearchParams();
   const [deskMode, setDeskMode] = useState<'lend' | 'return'>('lend');
@@ -42,6 +44,7 @@ function CirculationDesk({ deskHome = false }: { deskHome?: boolean }) {
   const [returnSearch, setReturnSearch] = useState('');
   const [recordDraft, setRecordDraft] = useState('');
   const [recordSearch, setRecordSearch] = useState('');
+  const recordsOnly = deskHome && params.get('view') === 'records';
   const rawStatus = params.get('status') ?? 'all';
   const status: LoanFilter = filters.includes(rawStatus as LoanFilter) ? rawStatus as LoanFilter : 'all';
   const needsAttention = status === 'followup';
@@ -71,8 +74,8 @@ function CirculationDesk({ deskHome = false }: { deskHome?: boolean }) {
   const [dueDate, setDueDate] = useState('');
   const checkoutRequestId = useRef(crypto.randomUUID());
   const resolutionRequestIds = useRef<Record<string, string>>({});
-  const deskSearch = deskHome ? (deskMode === 'return' ? returnSearch : recordSearch) : search;
-  const deskStatus: LoanFilter = deskHome ? (deskMode === 'return' ? 'active' : deskRecordFilter === 'past' ? 'returned' : 'active') : status;
+  const deskSearch = deskHome && !recordsOnly ? (deskMode === 'return' ? returnSearch : recordSearch) : search;
+  const deskStatus: LoanFilter = deskHome && !recordsOnly ? (deskMode === 'return' ? 'active' : deskRecordFilter === 'past' ? 'returned' : 'active') : status;
   const loanKey = JSON.stringify([deskSearch, deskStatus, studentId, bookId, page]);
   const loans = loanState?.key === loanKey ? loanState.value : null;
   const loanHasError = loanError?.key === loanKey && loanError.revision === revision;
@@ -100,11 +103,11 @@ function CirculationDesk({ deskHome = false }: { deskHome?: boolean }) {
   }, [revision]);
   useEffect(() => {
     const controller = new AbortController();
-    void listStaffLoans({ search: needsAttention ? '' : deskSearch, status: needsAttention ? 'overdue' : deskStatus, studentId: needsAttention ? undefined : studentId, bookId: needsAttention ? undefined : bookId, page, signal: controller.signal })
+    void listStaffLoans({ search: deskSearch, status: needsAttention && !recordsOnly ? 'overdue' : deskStatus, studentId: needsAttention && !recordsOnly ? undefined : studentId, bookId: needsAttention && !recordsOnly ? undefined : bookId, page, signal: controller.signal })
       .then(value => { if (!controller.signal.aborted) { setLoanState({ key: loanKey, revision, value }); setLoanError(null); } })
       .catch(() => { if (!controller.signal.aborted) setLoanError({ key: loanKey, revision }); });
     return () => controller.abort();
-  }, [deskSearch, deskStatus, search, status, studentId, bookId, page, revision, loanKey, needsAttention]);
+  }, [deskSearch, deskStatus, search, status, studentId, bookId, page, revision, loanKey, needsAttention, recordsOnly]);
 
   function updateParam(name: string, value: string) {
     const next = new URLSearchParams(params);
@@ -168,7 +171,7 @@ function CirculationDesk({ deskHome = false }: { deskHome?: boolean }) {
     if (page !== 1) updateParam('page', '1');
   }
 
-  if (deskHome) {
+  if (deskHome && !recordsOnly) {
     const reviewBorrowerId = pendingCheckout?.borrowerId ?? borrowerId;
     const reviewCopyId = pendingCheckout?.copyId ?? copyId;
     const reviewDueDate = pendingCheckout?.dueDate ?? dueDate;
@@ -225,7 +228,7 @@ function CirculationDesk({ deskHome = false }: { deskHome?: boolean }) {
           {pagination}
         </section>}
         {deskMode === 'lend' && <section className="desk-records" aria-labelledby="desk-records-title">
-          <div className="desk-records__heading"><h2 id="desk-records-title">{text.recordsTitle}</h2><Link to="/staff/circulation">{i18n.language === 'vi' ? 'Tất cả lịch sử mượn trả' : 'All loan records'}</Link></div>
+          <div className="desk-records__heading"><h2 id="desk-records-title">{text.recordsTitle}</h2><Link to="/staff?view=records">{i18n.language === 'vi' ? 'Tất cả lịch sử mượn trả' : 'All loan records'}</Link></div>
           <div className="desk-record-controls">
             <div className="desk-record-tabs" role="group" aria-label={text.recordsTitle}>
               <button type="button" aria-pressed={deskRecordFilter === 'active'} onClick={() => changeRecordFilter('active')}>{text.active}</button>
@@ -246,6 +249,7 @@ function CirculationDesk({ deskHome = false }: { deskHome?: boolean }) {
           </article>)}</div> : <p className="circulation-empty">{page > 1 ? text.noLoansOnPage : t('circulation.noLoans')}</p>}
           {pagination}
         </section>}
+        <section className="desk-records" aria-labelledby="desk-tools-title"><div className="desk-records__heading"><h2 id="desk-tools-title">{text.otherTools}</h2></div><div className="desk-record-controls"><Link className="secondary" to="/staff/catalogue">{i18n.language === 'vi' ? 'Danh mục' : 'Catalogue'}</Link><Link className="secondary" to="/staff/students">{i18n.language === 'vi' ? 'Học sinh' : 'Students'}</Link><Link className="secondary" to="/staff?view=reports">{i18n.language === 'vi' ? 'Báo cáo' : 'Reports'}</Link></div></section>
       </div>
     </>;
   }
@@ -266,13 +270,13 @@ function CirculationDesk({ deskHome = false }: { deskHome?: boolean }) {
       <p><strong>{t(pendingResolution.resolution === 'lost' ? 'circulation.resolvedLost' : pendingResolution.condition === 'damaged' ? 'circulation.resolvedDamaged' : 'circulation.resolvedUsable')}</strong></p>
       {error && <p role="alert" className="form-error">{error}</p>}
     </StaffActionDialog>}
-    <PublicCatalogueLink />
-    <div className="page-heading workspace-heading-surface"><div><h1>{t('circulation.title')}</h1><p>{t('circulation.body')}</p></div></div>
+    {!deskHome && <PublicCatalogueLink />}
+    <div className="page-heading workspace-heading-surface"><div><h1>{deskHome ? t('access.openDesk') : t('circulation.title')}</h1><p>{deskHome ? text.deskIntro : t('circulation.body')}</p></div></div>
     {error && !pendingResolution && <p role="alert" className="form-error">{error}</p>}
     {notice && <p className="circulation-notice" role="status">{text[notice]}</p>}
     {deskError && <div className="circulation-notice circulation-notice--error"><p role="alert">{text.stale}</p><button className="secondary" type="button" onClick={refreshDesk}>{text.refresh}</button></div>}
     <div className="circulation-grid">
-      {!needsAttention && <section className="circulation-card circulation-checkout"><h2>{t('circulation.checkout')}</h2><form className="circulation-form" onSubmit={event => void submitCheckout(event)}><fieldset disabled={busy || deskStale}>
+      {!needsAttention && !recordsOnly && <section className="circulation-card circulation-checkout"><h2>{t('circulation.checkout')}</h2><form className="circulation-form" onSubmit={event => void submitCheckout(event)}><fieldset disabled={busy || deskStale}>
         {checkoutUnavailableKey && <p className="circulation-muted">{t(checkoutUnavailableKey)}</p>}
         <label>{t('circulation.borrower')}<select value={borrowerId} onChange={event => { setBorrowerId(event.target.value); checkoutRequestId.current = crypto.randomUUID(); }} required disabled={eligibleBorrowers.length === 0}><option value="">{t('circulation.chooseBorrower')}</option>{eligibleBorrowers.map(item => <option key={item.user_id} value={item.user_id}>{item.display_name}</option>)}</select></label>
         <label>{t('circulation.copy')}<select value={copyId} onChange={event => { setCopyId(event.target.value); checkoutRequestId.current = crypto.randomUUID(); }} required disabled={lendableCopies.length === 0}><option value="">{t('circulation.chooseCopy')}</option>{lendableCopies.map(item => <option key={item.id} value={item.id}>{item.inventory_code} · {(i18n.language === 'vi' ? item.books?.title_vi : item.books?.title_en) || item.books?.title_en || item.book_id}</option>)}</select></label>
@@ -280,8 +284,8 @@ function CirculationDesk({ deskHome = false }: { deskHome?: boolean }) {
         {dueDateIsPast && <p className="form-error" id="circulation-due-error" role="alert">{t('circulation.pastDueDate', { date: formatDate(centreToday) })}</p>}
         <button className="primary" disabled={busy || !canRecordCheckout}>{t('circulation.checkout')}</button>
       </fieldset></form></section>}
-      <section className="circulation-card circulation-wide" aria-busy={loansUpdating}><div className="circulation-section-heading"><h2>{needsAttention ? text.followup : t('circulation.loans')}</h2>{!needsAttention && <button className="secondary" type="button" onClick={refreshDesk}>{text.refresh}</button>}</div>
-        {!needsAttention && <div className="circulation-filters"><form onSubmit={event => { event.preventDefault(); updateParam('search', String(new FormData(event.currentTarget).get('search') ?? '').trim()); }}><label htmlFor="loan-search">{text.search}</label><div className="circulation-search"><input key={search} id="loan-search" name="search" type="search" defaultValue={search} maxLength={200} /><button className="primary circulation-search__button" type="submit">{text.searchButton}</button></div></form><label htmlFor="loan-status">{text.status}<select id="loan-status" value={status} onChange={event => updateParam('status', event.target.value)}>{filters.filter(value => value !== 'followup').map(value => <option key={value} value={value}>{text[value]}</option>)}</select></label></div>}
+      <section className="circulation-card circulation-wide" aria-busy={loansUpdating}><div className="circulation-section-heading"><h2>{needsAttention ? text.followup : t('circulation.loans')}</h2><div>{deskHome && <Link className="secondary" to={`/staff?${(() => { const next = new URLSearchParams(params); next.set('view', 'records'); next.set('status', 'followup'); return next.toString(); })()}`}>{text.followup}{alerts.count !== null && alerts.count > 0 && <span className="staff-alert-badge" aria-label={`${alerts.count} ${i18n.language === 'vi' ? 'lượt cần chú ý' : 'loans needing attention'}`}>{alerts.count}</span>}</Link>}{!needsAttention && <button className="secondary" type="button" onClick={refreshDesk}>{text.refresh}</button>}</div></div>
+        {(!needsAttention || recordsOnly) && <div className="circulation-filters"><form onSubmit={event => { event.preventDefault(); updateParam('search', String(new FormData(event.currentTarget).get('search') ?? '').trim()); }}><label htmlFor="loan-search">{text.search}</label><div className="circulation-search"><input key={search} id="loan-search" name="search" type="search" defaultValue={search} maxLength={200} /><button className="primary circulation-search__button" type="submit">{text.searchButton}</button></div></form><label htmlFor="loan-status">{text.status}<select id="loan-status" value={status} onChange={event => updateParam('status', event.target.value)}>{filters.filter(value => recordsOnly || value !== 'followup').map(value => <option key={value} value={value}>{text[value]}</option>)}</select></label></div>}
         {(studentId || bookId || search || status !== 'all') && <p className="circulation-filter-note">{(studentId || bookId) && text.filtered} <button type="button" className="secondary" onClick={() => setParams({})}>{text.clear}</button></p>}
         {loanHasError && <p role="alert" className="form-error">{text.failed}</p>}
         {!loans ? !loanHasError && <p role="status">{t('circulation.loading')}</p> : loans.items.length === 0 ? <div className="circulation-empty"><p className="circulation-muted">{page > 1 ? text.noLoansOnPage : t('circulation.noLoans')}</p>{page > 1 && <button className="secondary" type="button" onClick={() => updateParam('page', '1')}>{text.firstPage}</button>}</div> : <>
