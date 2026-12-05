@@ -456,7 +456,10 @@
     "save": "Lưu sách và các bản",
     "saved": "Đã lưu danh mục.",
     "saveError": "Chưa thể lưu sách. Hãy kiểm tra tên sách, số bản, kết nối và quyền nhân viên. Nếu vẫn không chỉnh sửa được, hãy nhờ người quản lý trang hoàn tất bật chức năng quản lý danh mục.",
-    "coverSaveError": "Thông tin sách và số bản đã được lưu, nhưng chưa thể cập nhật ảnh bìa. Hãy kiểm tra đường dẫn ảnh rồi lưu lại; sách đã có trong danh mục."
+    "coverSaveError": "Thông tin sách và số bản đã được lưu, nhưng chưa thể cập nhật ảnh bìa. Hãy kiểm tra đường dẫn ảnh rồi lưu lại; sách đã có trong danh mục.",
+    "contentWarningEn": "Cảnh báo nội dung (tiếng Anh, không bắt buộc)",
+    "contentWarningVi": "Cảnh báo nội dung (tiếng Việt, không bắt buộc)",
+    "lifecycleUnavailable": "Cảnh báo và chức năng lưu trữ sẽ có sau khi cập nhật cơ sở dữ liệu."
   },
   "workspaces": {
     "navigation": "Điều hướng khu vực làm việc của nhân viên",

@@ -83,7 +83,11 @@ do $$ declare snapshot jsonb := jsonb_build_object('title_en','Location test','t
     raise exception 'A legacy client removed an unseen location';
   exception when sqlstate 'PT409' then null; end;
   if not public.remove_unused_catalogue_book('92000000-0000-4000-8000-000000000001',snapshot || '{"location":"Shelf B"}'::jsonb) then
-    raise exception 'Fresh location snapshot could not remove an unused book';
+    raise exception 'Fresh location snapshot could not archive a book';
+  end if;
+  if not exists(select 1 from public.books where id='92000000-0000-4000-8000-000000000001' and archived_at is not null)
+    or (select count(*) from public.book_copies where book_id='92000000-0000-4000-8000-000000000001')<>2 then
+    raise exception 'Location archive removed its title or inventory';
   end if;
 end $$;
 

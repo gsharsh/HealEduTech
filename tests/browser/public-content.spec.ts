@@ -38,12 +38,13 @@ test('help contents links focus the chosen section without losing its language',
   await page.screenshot({ path: testInfo.outputPath('privacy-contents.png'), fullPage: true });
 });
 
-test('book cards have concise links, navigable titles and a full-card click target', async ({ page }) => {
+test('book cards have a descriptive single link, navigable title and full-card click target', async ({ page }) => {
   await page.goto('/library');
   const card = page.locator('.catalogue-book-card').first();
-  const link = card.getByRole('link', { name: 'A Small Discovery', exact: true });
+  const link = card.getByRole('link', { name: /A Small Discovery/ });
   await expect(card.getByRole('heading', { name: 'A Small Discovery', exact: true, level: 2 })).toBeVisible();
   await expect(link).toHaveCount(1);
+  await expect(link).toHaveAccessibleName(/A Small Discovery.*1 copy available/);
   await expect(card.getByRole('link')).toHaveCount(1);
   const cover = await card.locator('.book-cover').boundingBox();
   if (!cover) throw new Error('The catalogue cover must have a visible click target.');
@@ -52,14 +53,13 @@ test('book cards have concise links, navigable titles and a full-card click targ
   await expect(page.getByRole('heading', { name: 'A Small Discovery', exact: true, level: 1 })).toBeVisible();
 });
 
-test('community examples stay visibly labelled and readable at narrow widths', async ({ page }, testInfo) => {
+test('retired community bookmarks reach readable public resources at narrow widths', async ({ page }, testInfo) => {
   await page.goto('/community#classroom-bookshelf');
-  await page.locator('.together-examples > summary').click();
-  const examples = page.locator('.community-page .showcase-grid');
-  await expect(examples.getByRole('listitem')).toHaveCount(2);
-  await expect(examples.getByRole('article')).toHaveCount(2);
-  await expect(examples.getByText('EXAMPLE SHOWCASE', { exact: true })).toHaveCount(2);
-  await page.screenshot({ path: testInfo.outputPath('community-collection.png'), fullPage: true });
+  await expect(page).toHaveURL('/explore');
+  await expect(page.getByRole('heading', { name: 'Something to discover', exact: true })).toBeVisible();
+  await expect(page.locator('.explore-resources .explore-resource')).toHaveCount(2);
+  await expect(page.locator('.together-examples, .showcase-grid')).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath('public-resources.png'), fullPage: true });
   for (const width of [320, 760, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);

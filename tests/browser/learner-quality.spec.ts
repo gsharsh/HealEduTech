@@ -66,18 +66,21 @@ test('pagination restores the preceding page without showing stale books', async
   });
   try {
     await page.goto('/library');
-    await expect(page.getByRole('link', { name: 'First shelf 1', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'First shelf 1', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page).toHaveURL(/page=2/);
     await expect(page.getByRole('link', { name: /Last shelf book/ })).toBeVisible();
     await expect(page.locator('.library-result-count')).toBeFocused();
     holdFirstPage = true;
+    // A successful staff change invalidates cached catalogue pages. Exercise
+    // the delayed network refresh rather than the normal immediate cache hit.
+    await page.evaluate(() => window.dispatchEvent(new Event('staff-data-changed')));
     await page.goBack();
     await expect(page).toHaveURL(/\/library$/);
     await expect(page.getByRole('region', { name: 'Books in the library' })).toHaveAttribute('aria-busy', 'true');
     await expect(page.getByRole('link', { name: /Last shelf book/ })).toHaveCount(0);
     releaseFirstPage();
-    await expect(page.getByRole('link', { name: 'First shelf 1', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'First shelf 1', exact: true })).toBeVisible();
     await expect(page.getByText('Page 1 of 2', { exact: true })).toBeVisible();
   } finally {
     releaseFirstPage();

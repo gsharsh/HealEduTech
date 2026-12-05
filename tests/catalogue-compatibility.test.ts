@@ -38,3 +38,20 @@ test('network and permission save failures are returned without replay', async (
   const result = await api.saveCatalogueMetadata('', async () => { attempts++; return { error }; });
   assert.equal(attempts, 1); assert.equal(result.error, error);
 });
+
+test('a nonblank warning is never silently discarded on an older database', async () => {
+  const api = await isolated('warning-preserve'); let attempts = 0;
+  await assert.rejects(api.saveCatalogueLifecycleMetadata('', { en: 'Violence', vi: '' }, async () => {
+    attempts++;
+    return { error: { code: 'PGRST202', message: 'No function add_catalogue_book in schema cache' } };
+  }), api.CatalogueLifecycleUnavailableError);
+  assert.equal(attempts, 1);
+});
+
+test('a nonblank Location is rejected before a lifecycle save can replay it', async () => {
+  const api = await isolated('location-preserve-lifecycle');
+  await api.readCatalogueMetadata(async include => include ? { error: { code: '42703', message: 'column books.location does not exist' } } : { error: null });
+  let attempts = 0;
+  await assert.rejects(api.saveCatalogueLifecycleMetadata('Shelf A', { en: '', vi: '' }, async () => { attempts++; return { error: null }; }), api.CatalogueLocationUnavailableError);
+  assert.equal(attempts, 0);
+});

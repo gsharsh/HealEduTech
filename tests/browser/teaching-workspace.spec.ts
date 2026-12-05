@@ -22,60 +22,51 @@ test('teachers see recorded dates and topic totals without invented historical d
   const legacy = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Earlier book', exact: true }) });
   await expect(legacy.getByRole('cell').last()).toHaveText('Not recorded');
   await expect(page.getByText('Dates show when a reading status was recorded', { exact: false })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Review submitted work', exact: true })).toHaveAttribute('href', `/community?student=${studentId}#review-desk-title`);
+  await expect(page.getByRole('link', { name: 'Explore teaching resources', exact: true })).toHaveAttribute('href', '/explore');
+  await expect(page.getByRole('link', { name: 'Review submitted work', exact: true })).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });
 
-test('catalogue removal requires confirmation and preserves protected titles', async ({ page, backend }) => {
+test('catalogue archiving requires confirmation and preserves history', async ({ page, backend }) => {
   await backend.signIn('librarian');
   let attempts = 0;
-  let protectedTitle = true;
-  await page.route('**/rest/v1/rpc/remove_unused_catalogue_book', route => {
+  await page.route('**/rest/v1/rpc/set_catalogue_book_archived', route => {
     attempts++;
-    expect(route.request().postDataJSON()).toMatchObject({ p_book_id: fixtureBookId, p_expected: { title_en: 'A Small Discovery', location: '', total_copies: 1 } });
-    return protectedTitle ? route.fulfill({ status: 400, json: { code: 'P0001', message: 'EVG_BOOK_HAS_HISTORY' } }) : route.fulfill({ json: true });
+    expect(route.request().postDataJSON()).toMatchObject({ p_book_id: fixtureBookId, p_archived: true, p_expected: { title_en: 'A Small Discovery', location: '', total_copies: 1 } });
+    return route.fulfill({ json: true });
   });
   await page.goto('/staff/catalogue');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await page.getByRole('button', { name: 'Remove title', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Remove this unused title?', exact: true });
+  await page.getByRole('button', { name: 'Archive title', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Archive this title?', exact: true });
   await expect(dialog).toContainText('A Small Discovery');
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   expect(attempts).toBe(0);
-  await page.getByRole('button', { name: 'Remove title', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Remove title', exact: true }).click();
-  await expect(dialog.getByRole('alert')).toContainText('has reading or loan history');
-  await expect(page.getByRole('heading', { name: 'A Small Discovery', exact: true })).toBeVisible();
-  expect(attempts).toBe(1);
-  protectedTitle = false;
-  await page.route('**/rest/v1/books?*', route => route.fulfill({ json: [], headers: { 'content-range': '*/0', 'access-control-expose-headers': 'content-range' } }));
-  await dialog.getByRole('button', { name: 'Remove title', exact: true }).click();
+  await page.getByRole('button', { name: 'Archive title', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Archive title', exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('status').filter({ hasText: 'The unused title and its copies were removed.' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'A Small Discovery', exact: true })).toHaveCount(0);
-  expect(attempts).toBe(2);
+  await expect(page.getByRole('status').filter({ hasText: 'archive status was updated' })).toBeVisible();
+  expect(attempts).toBe(1);
 });
 
-test('a stale catalogue removal must be refreshed and confirmed again', async ({ page, backend }) => {
+test('a stale catalogue archive must be refreshed and confirmed again', async ({ page, backend }) => {
   await backend.signIn('librarian');
   let attempts = 0;
-  await page.route('**/rest/v1/rpc/remove_unused_catalogue_book', route => {
+  await page.route('**/rest/v1/rpc/set_catalogue_book_archived', route => {
     attempts++;
     return route.fulfill({ status: 409, json: { code: 'PT409', message: 'Changed snapshot' } });
   });
   await page.goto('/staff/catalogue');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await page.getByRole('button', { name: 'Remove title', exact: true }).click();
+  await page.getByRole('button', { name: 'Archive title', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Remove title', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Archive title', exact: true }).click();
   await expect(dialog.getByRole('alert')).toContainText('Someone changed this title');
-  await expect(dialog.getByRole('button', { name: 'Remove title', exact: true })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: 'Archive title', exact: true })).toBeDisabled();
   await dialog.getByRole('button', { name: 'Refresh catalogue', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'A Small Discovery', exact: true })).toBeVisible();
   expect(attempts).toBe(1);
-  await page.getByRole('button', { name: 'Remove title', exact: true }).click();
-  await expect(page.getByRole('dialog').getByRole('button', { name: 'Remove title', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Archive title', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Archive title', exact: true })).toBeEnabled();
   expect(attempts).toBe(1);
 });

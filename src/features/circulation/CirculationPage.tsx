@@ -149,7 +149,7 @@ function CirculationDesk({ deskHome = false }: { deskHome?: boolean }) {
   const locale = i18n.language === 'vi' ? 'vi-VN' : 'en-SG';
   const formatDate = (value: string) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
   const formatTime = (value: string) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(new Date(value));
-  const lendableCopies = desk.copies.filter(item => item.condition === 'usable' && !desk.activeCopyIds.has(item.id));
+  const lendableCopies = desk.copies.filter(item => item.books && !item.books.archived_at && item.condition === 'usable' && !desk.activeCopyIds.has(item.id));
   const eligibleBorrowers = desk.borrowers.filter(item => item.eligible);
   const dueDateIsPast = dueDate !== '' && dueDate < centreToday;
   const canRecordCheckout = policy.enabled && eligibleBorrowers.some(item => item.user_id === borrowerId) && lendableCopies.some(item => item.id === copyId) && dueDate !== '' && !dueDateIsPast;
@@ -249,7 +249,7 @@ function CirculationDesk({ deskHome = false }: { deskHome?: boolean }) {
           </article>)}</div> : <p className="circulation-empty">{page > 1 ? text.noLoansOnPage : t('circulation.noLoans')}</p>}
           {pagination}
         </section>}
-        <section className="desk-records" aria-labelledby="desk-tools-title"><div className="desk-records__heading"><h2 id="desk-tools-title">{text.otherTools}</h2></div><div className="desk-record-controls"><Link className="secondary" to="/staff/catalogue">{i18n.language === 'vi' ? 'Danh mục' : 'Catalogue'}</Link><Link className="secondary" to="/staff/students">{i18n.language === 'vi' ? 'Học sinh' : 'Students'}</Link><Link className="secondary" to="/staff?view=reports">{i18n.language === 'vi' ? 'Báo cáo' : 'Reports'}</Link></div></section>
+        <section className="desk-records" aria-labelledby="desk-tools-title"><div className="desk-records__heading"><h2 id="desk-tools-title">{text.otherTools}</h2></div><div className="desk-record-controls"><Link className="secondary" to="/staff?view=reports">{i18n.language === 'vi' ? 'Báo cáo' : 'Reports'}</Link></div></section>
       </div>
     </>;
   }

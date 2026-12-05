@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { missingLifecycleColumn } from '../library/catalogueCompatibility';
 
 export type CopyCondition = 'usable' | 'damaged' | 'lost' | 'withdrawn';
 export type LoanResolution = 'returned' | 'lost';
@@ -15,7 +16,7 @@ export interface CirculationCopy {
   inventory_code: string;
   condition: CopyCondition;
   shelf_location: string;
-  books?: { title_en: string; title_vi: string } | null;
+  books?: { title_en: string; title_vi: string; archived_at?: string | null } | null;
 }
 
 export interface Loan {
@@ -69,11 +70,19 @@ export async function listBorrowers(signal?: AbortSignal) {
 export async function listCopies(signal?: AbortSignal) {
   const copies: CirculationCopy[] = [];
   let cursor = '';
+  let includeArchive = true;
   for (;;) {
-    let request = requireClient().from('book_copies').select('id,book_id,inventory_code,condition,shelf_location,books(title_en,title_vi)').order('id').limit(500);
-    if (cursor) request = request.gt('id', cursor);
-    if (signal) request = request.abortSignal(signal);
-    const { data, error } = await request;
+    const read = (withArchive: boolean) => {
+      let request = requireClient().from('book_copies').select(`id,book_id,inventory_code,condition,shelf_location,books(title_en,title_vi${withArchive ? ',archived_at' : ''})`).order('id').limit(500);
+      if (cursor) request = request.gt('id', cursor);
+      return signal ? request.abortSignal(signal) : request;
+    };
+    let response = await read(includeArchive);
+    if (includeArchive && missingLifecycleColumn(response.error)) {
+      includeArchive = false;
+      response = await read(false);
+    }
+    const { data, error } = response;
     if (error) throw error;
     const page = data as unknown as CirculationCopy[];
     copies.push(...page);

@@ -288,9 +288,41 @@ def main() -> int:
         check("Stale catalogue inventory returns HTTP 409 instead of deleting copies", status == 409 and body.get("code") == "PT409", http_status=status)
         snapshot["total_copies"] = 2
         status, _, body = http("/rpc/remove_unused_catalogue_book", "POST", token_staff, {"p_book_id": removal_book, "p_expected": snapshot})
-        check("Freshly confirmed unused catalogue entry can be removed", status == 200 and body is True, http_status=status)
+        check("Freshly confirmed catalogue entry can be archived", status == 200 and body is True, http_status=status)
         status, _, body = http("/rpc/remove_unused_catalogue_book", "POST", token_staff, {"p_book_id": removal_book, "p_expected": snapshot})
-        check("Repeating a completed catalogue removal safely reports absent", status == 200 and body is False, http_status=status)
+        check("An old pre-archive confirmation is stale rather than deleting history", status == 409 and body.get("code") == "PT409", http_status=status)
+        retained = json.loads(audit.sql(f"select json_build_array((select count(*) from public.books where id='{removal_book}' and archived_at is not null),(select count(*) from public.book_copies where book_id='{removal_book}'));", "http-archive-retained"))
+        check("Legacy removal preserves the archived title and physical copies", retained == [1, 2], counts=retained)
+
+        # Named-argument metadata/lifecycle contracts through real PostgREST.
+        lifecycle_book = "88000000-0000-4000-8000-000000000002"
+        metadata = {"p_id": lifecycle_book, "p_title_en": "HTTP lifecycle fixture", "p_title_vi": "Đường rừng HTTP", "p_author": "",
+                    "p_language": "bilingual", "p_topic": "nature", "p_description_en": "", "p_description_vi": "",
+                    "p_location": "Kệ A", "p_content_warning_en": "Mild peril", "p_content_warning_vi": "Có nguy hiểm"}
+        status, _, body = http("/rpc/add_catalogue_book", "POST", token_staff, {**metadata, "p_copy_count": 2})
+        check("Staff can create warnings and Location atomically over HTTP", status == 200 and body == lifecycle_book, http_status=status)
+        metadata.update(p_location="Kệ B", p_content_warning_en="Brief scary scenes")
+        status, _, body = http("/rpc/update_catalogue_book", "POST", token_staff, {**metadata, "p_total_copies": 2})
+        check("Staff can update warnings and Location over HTTP", status == 200 and body == lifecycle_book, http_status=status)
+        columns = "title_en,title_vi,author,language,topic,description_en,description_vi,cover_url,location,content_warning_en,content_warning_vi,archived_at"
+        status, _, body = http(f"/books?select={columns}&id=eq.{lifecycle_book}", token=token_staff)
+        check("Metadata round-trips Vietnamese Location and warning text", status == 200 and len(body) == 1 and body[0]["location"] == "Kệ B" and body[0]["content_warning_vi"] == "Có nguy hiểm", http_status=status)
+        confirmed = {**body[0], "total_copies": 2}
+        status, _, body = http("/rpc/set_catalogue_book_archived", "POST", token_staff, {"p_book_id": lifecycle_book, "p_archived": True, "p_expected": confirmed})
+        check("Staff can archive using the complete snapshot over HTTP", status == 200 and body is True, http_status=status)
+        status, _, body = http(f"/books?select=id&id=eq.{lifecycle_book}")
+        check("Anonymous HTTP reads cannot discover archived titles", status == 200 and body == [], http_status=status)
+        status, _, body = http("/rpc/staff_search_archived_books?select=id", "POST", token_staff, {"p_query": "duong rung HTTP"})
+        check("Staff archive search supports accent-insensitive Vietnamese over HTTP", status == 200 and body == [{"id": lifecycle_book}], http_status=status)
+        status, _, _ = http("/rpc/staff_search_archived_books", "POST", token_two, {"p_query": ""})
+        check("Learners cannot call staff archive search", status == 403, http_status=status)
+        status, _, body = http(f"/books?select={columns}&id=eq.{lifecycle_book}", token=token_staff)
+        check("Staff can retrieve the archived confirmation snapshot", status == 200 and len(body) == 1 and body[0]["archived_at"] is not None, http_status=status)
+        confirmed = {**body[0], "total_copies": 2}
+        status, _, body = http("/rpc/set_catalogue_book_archived", "POST", token_staff, {"p_book_id": lifecycle_book, "p_archived": False, "p_expected": confirmed})
+        check("Staff can restore an archived title over HTTP", status == 200 and body is True, http_status=status)
+        status, _, body = http(f"/books?select=id&id=eq.{lifecycle_book}")
+        check("Restored titles are publicly visible again", status == 200 and body == [{"id": lifecycle_book}], http_status=status)
         report["pass"] = True
     except Exception as error:
         report["pass"] = False

@@ -2,6 +2,6 @@
 .information-page .page-heading { margin-bottom: 2rem; }
 .information-sections { display: grid; gap: 1rem; }
 .information-card { padding: clamp(1.25rem, 3vw, 2rem); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); }
-.information-card h2 { font-size: 1.125rem; }
+.information-card h2 { font-size: 1.125rem; scroll-margin-top: calc(var(--evg-header-height, 80px) + 16px); }
 .information-card p { margin-bottom: 0; overflow-wrap: anywhere; }
 .information-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
