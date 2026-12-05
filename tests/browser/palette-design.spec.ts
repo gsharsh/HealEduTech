@@ -13,7 +13,7 @@ for (const route of ['/', '/explore', '/community']) {
       if (route !== '/' && language === 'vi') await page.getByRole('switch', { name: 'Tiếng Việt / Vietnamese' }).click();
       await expect(page.locator('html')).toHaveAttribute('lang', language);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      if (route === '/') await expect(page.locator('.home-book-grid .catalogue-book-link')).toHaveCount(1);
+      if (route === '/') await expect(page.locator('.home-book-grid .catalogue-book-link')).toHaveCount(0);
       if (route === '/community') await expect(page.locator('.together-page [role="tab"][aria-selected="true"]')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const actual = await page.evaluate(names => {

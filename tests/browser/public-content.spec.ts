@@ -1,45 +1,13 @@
 import { test, expect } from './fixtures';
-import type { Locator } from '@playwright/test';
-
-function cardAppearance(card: Locator) {
-  return card.evaluate(element => {
-    const frame = getComputedStyle(element);
-    const cover = getComputedStyle(element.querySelector('.book-cover')!);
-    const textSizes = ['.book-meta', '.book-title', '.catalogue-author', '.availability', '.text-link']
-      .map(selector => getComputedStyle(element.querySelector(selector)!).fontSize);
-    return {
-      fill: frame.backgroundColor,
-      border: frame.borderTop,
-      radius: frame.borderRadius,
-      padding: frame.padding,
-      shadow: frame.boxShadow,
-      coverRadius: cover.borderRadius,
-      coverShadow: cover.boxShadow,
-      textSizes,
-    };
-  });
-}
-
-test('the same book has a consistent framed card on Home and Library', async ({ page }, testInfo) => {
-  const routes = [['home', '/'], ['library', '/library']] as const;
-  let homeAppearance: Awaited<ReturnType<typeof cardAppearance>> | undefined;
-  for (const [name, route] of routes) {
-    await page.goto(route);
-    const title = page.getByRole('link', { name: 'A Small Discovery', exact: true });
-    const card = page.locator('.catalogue-book-link').filter({ has: title });
-    await expect(card).toBeVisible();
-    await page.mouse.move(0, 0);
-    const appearance = await cardAppearance(card);
-    if (name === 'home') {
-      expect(appearance.fill).toBe('rgb(255, 253, 250)');
-      expect(appearance.border).toMatch(/^[1-9][\d.]*px solid /);
-      expect(parseFloat(appearance.padding)).toBeGreaterThan(0);
-      homeAppearance = appearance;
-    } else {
-      expect(appearance, `The ${name} card matches the Home shelf`).toEqual(homeAppearance);
-    }
-    await card.screenshot({ path: testInfo.outputPath(`book-card-${name}-${testInfo.project.name}.png`) });
-  }
+test('books remain available in Library after removing the Home shelf', async ({ page }, testInfo) => {
+  await page.goto('/');
+  await expect(page.locator('.catalogue-book-card')).toHaveCount(0);
+  await page.getByRole('link', { name: /Browse books/ }).click();
+  await expect(page).toHaveURL('/library');
+  const card = page.locator('.catalogue-book-card').filter({ has: page.getByRole('heading', { name: 'A Small Discovery', exact: true }) });
+  await expect(card).toBeVisible();
+  await expect(card.getByRole('link')).toHaveAttribute('href', /\/library\/71000000-0000-4000-8000-000000000001/);
+  await card.screenshot({ path: testInfo.outputPath(`book-card-library-${testInfo.project.name}.png`) });
 });
 
 test('Explore is resource-led and does not duplicate the Library book shelf', async ({ page }) => {

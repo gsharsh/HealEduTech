@@ -12,7 +12,7 @@ for (const route of publicRoutes) {
   test(`accessible public page: ${route}`, async ({ page }, testInfo) => {
     await page.goto(route);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    if (route === '/library' || route === '/') await expect(page.getByRole('link', { name: /A Small Discovery/ })).toBeVisible();
+    if (route === '/library') await expect(page.getByRole('link', { name: /A Small Discovery/ })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     const results = await new AxeBuilder({ page }).analyze();
     await testInfo.attach('accessibility', { body: JSON.stringify(results), contentType: 'application/json' });

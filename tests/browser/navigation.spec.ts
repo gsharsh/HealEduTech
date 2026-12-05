@@ -8,6 +8,7 @@ test('mobile navigation supports keyboard dismissal, route changes and resizing'
   await expect(navigation).toBeHidden();
   await toggle.click();
   await expect(navigation).toBeVisible();
+  await expect(navigation.getByRole('link')).toHaveText(['Home', 'Library', 'Explore', 'My reading']);
   await expect(navigation.getByRole('link', { name: 'Home', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(navigation).toBeHidden();
@@ -25,18 +26,19 @@ test('mobile navigation supports keyboard dismissal, route changes and resizing'
   await expect(page.getByRole('button', { name: 'Open menu', exact: true })).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('homepage search and distinct topic links reach the matching catalogue', async ({ page }) => {
+test('homepage search and hero links reach Library, Activity and the Vietnamese guide', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('searchbox', { name: 'Search books', exact: true }).fill('Small Discovery');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page).toHaveURL(/\/library\?q=Small\+Discovery$/);
   await expect(page.getByRole('link', { name: /A Small Discovery/ })).toBeVisible();
   await page.goto('/');
-  await page.getByRole('link', { name: /^Nature .*Explore books/ }).click();
-  await expect(page).toHaveURL('/library?topic=nature');
+  await page.getByRole('link', { name: /Try a short activity/ }).click();
+  await expect(page).toHaveURL('/explore?view=activity');
+  await expect(page.getByRole('tab', { name: 'Activity', exact: true })).toHaveAttribute('aria-selected', 'true');
   await page.goto('/vi');
-  await page.getByRole('link', { name: /^Khoa học .*Khám phá sách/ }).click();
-  await expect(page).toHaveURL('/library?topic=science');
+  await page.getByRole('link', { name: 'Xem hướng dẫn', exact: true }).click();
+  await expect(page).toHaveURL('/vi/start');
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
 });
 
@@ -54,13 +56,21 @@ test('public shell reflows at narrow widths and enlarged text in both languages'
   }
 });
 
-test('fragment navigation positions the destination below the sticky header', async ({ page }) => {
-  await page.goto('/#home-featured-title');
-  const title = page.locator('#home-featured-title');
-  await expect(title).toBeVisible();
-  await expect.poll(async () => {
-    const titleBox = await title.boundingBox();
-    const headerBox = await page.locator('.evg-header').boundingBox();
-    return titleBox && headerBox ? titleBox.y - (headerBox.y + headerBox.height) : -1;
-  }).toBeGreaterThanOrEqual(0);
+test('English and Vietnamese Home show only the hero without loading a shelf', async ({ page }) => {
+  const catalogueRequests: string[] = [];
+  page.on('request', request => { if (/\/rest\/v1\/books(?:\?|$)/.test(request.url())) catalogueRequests.push(request.url()); });
+  for (const path of ['/', '/vi']) {
+    await page.goto(path);
+    await expect(page.locator('.home-hero')).toBeVisible();
+    await expect(page.locator('.home-hero__art img')).toBeVisible();
+    await expect(page.locator('.home-shelf, .home-topics, .home-stack')).toHaveCount(0);
+    await expect(page.getByRole('contentinfo').getByRole('navigation')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'People illustrations by Storyset' })).toBeVisible();
+    const navigation = page.locator('#evg-primary-nav');
+    await expect(navigation.locator('a')).toHaveCount(4);
+    expect(await navigation.locator('a').evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual([path, '/library', '/explore', '/learning']);
+  }
+  expect(catalogueRequests).toEqual([]);
+  await page.goto('/library');
+  await expect(page.getByRole('contentinfo').getByRole('navigation')).toBeVisible();
 });

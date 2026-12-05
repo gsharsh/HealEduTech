@@ -15,6 +15,7 @@ export function AppShell() {
   const { user, accessStatus, staffRole } = useAccount();
   const copy = libraryTranslations[i18n.language === 'vi' ? 'vi' : 'en'];
   const { pathname, search, hash } = useLocation();
+  const isHome = getPublicRoute(pathname)?.key === 'home';
   const followupActive = pathname === '/staff/circulation' && new URLSearchParams(search).get('status') === 'followup';
   const alerts = useStaffAlerts(pathname);
   const isVietnamese = i18n.language === 'vi';
@@ -202,8 +203,8 @@ export function AppShell() {
           <span ref={activePillRef} className="evg-primary-nav__pill" aria-hidden="true" />
           <NavLink end to={publicPath('/', language)} onClick={closeMobileNavFromLink}>{isVietnamese ? 'Trang chủ' : 'Home'}</NavLink>
           <NavLink to="/library" onClick={closeMobileNavFromLink}>{t('library')}</NavLink>
-          <NavLink to="/learning" onClick={closeMobileNavFromLink}>{isVietnamese ? 'Sách của em' : 'My reading'}</NavLink>
           <NavLink to="/explore" onClick={closeMobileNavFromLink}>{t('explore')}</NavLink>
+          <NavLink to="/learning" onClick={closeMobileNavFromLink}>{isVietnamese ? 'Sách của em' : 'My reading'}</NavLink>
         </nav>
         <div className="evg-header-actions">
           {canOpenDesk && <NavLink className="evg-desk-link" to="/staff">{t('access.openDesk')}{alerts.count !== null && alerts.count > 0 && <span className="staff-alert-badge" aria-label={`${alerts.count} ${isVietnamese ? 'lượt mượn quá hạn từ 7 ngày' : 'loans overdue by 7+ days'}`}>{alerts.count}</span>}</NavLink>}
@@ -267,19 +268,24 @@ export function AppShell() {
         <Outlet />
       </main>
 
-      <footer className="evg-footer">
-        <div className="evg-footer-intro">
-          <Link className="evg-footer-brand" to={publicPath('/', language)} lang="en">EVG <span>Learn &amp; grow</span></Link>
-          <p>{t('footer')}</p>
-        </div>
-        <nav aria-label={isVietnamese ? 'Liên kết bổ sung' : 'More links'}>
-          <NavLink to="/library">{t('library')}</NavLink>
-          <NavLink to={publicPath('/start', language)}>{isVietnamese ? 'Hướng dẫn nhanh' : 'Quick guide'}</NavLink>
-          <NavLink to={publicPath('/help', language)}>{isVietnamese ? 'Trợ giúp' : 'Help'}</NavLink>
-          <NavLink to={publicPath('/privacy', language)}>{isVietnamese ? 'Quyền riêng tư' : 'Privacy'}</NavLink>
-          <NavLink to="/explore">{t('explore')}</NavLink>
-        </nav>
-        {(pathname === '/' || pathname === '/vi') && <a className="evg-footer-credit" href="https://storyset.com/people" lang="en">People illustrations by Storyset</a>}
+      <footer className={`evg-footer${isHome ? ' evg-footer--home' : ''}`}>
+        {isHome ? (
+          <a className="evg-footer-credit" href="https://storyset.com/people" lang="en">People illustrations by Storyset</a>
+        ) : (
+          <>
+            <div className="evg-footer-intro">
+              <Link className="evg-footer-brand" to={publicPath('/', language)} lang="en">EVG <span>Learn &amp; grow</span></Link>
+              <p>{t('footer')}</p>
+            </div>
+            <nav aria-label={isVietnamese ? 'Liên kết bổ sung' : 'More links'}>
+              <NavLink to="/library">{t('library')}</NavLink>
+              <NavLink to={publicPath('/start', language)}>{isVietnamese ? 'Hướng dẫn nhanh' : 'Quick guide'}</NavLink>
+              <NavLink to={publicPath('/help', language)}>{isVietnamese ? 'Trợ giúp' : 'Help'}</NavLink>
+              <NavLink to={publicPath('/privacy', language)}>{isVietnamese ? 'Quyền riêng tư' : 'Privacy'}</NavLink>
+              <NavLink to="/explore">{t('explore')}</NavLink>
+            </nav>
+          </>
+        )}
       </footer>
     </div>
   );
