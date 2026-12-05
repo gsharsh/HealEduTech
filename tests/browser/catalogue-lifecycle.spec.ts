@@ -99,7 +99,8 @@ test('archived details suppress borrowing and cached private metadata disappears
   await expect(page.getByText('Brief scary scenes', { exact: false })).toBeVisible();
   await page.getByRole('switch', { name: 'Tiếng Việt / Vietnamese' }).click();
   await page.getByRole('banner').getByRole('link', { name: 'Account', exact: true }).click();
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign out of this tab', exact: true }).click();
+  await expect(page).toHaveURL(/\/sign-in(?:\?|$)/);
   await expect.poll(() => state.signedIn).toBe(false);
   await page.evaluate(bookId => { window.history.pushState(null, '', `/library/${bookId}`); window.dispatchEvent(new PopStateEvent('popstate')); }, fixtureBookId);
   await expect(page.getByRole('heading', { name: 'Forest discovery', exact: true })).toHaveCount(0);
