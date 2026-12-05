@@ -9,7 +9,7 @@ async function lifecycleBackend(page: Page) {
       location: 'Kệ A', description_en: '', description_vi: '', cover_url: '', content_warning_en: '', content_warning_vi: '', archived_at: null as string | null },
     saves: [] as Record<string, unknown>[], archives: [] as Record<string, unknown>[], searches: [] as string[],
   };
-  await page.route('**/auth/v1/logout', route => { state.signedIn = false; return route.fallback(); });
+  await page.route('**/auth/v1/logout*', route => { state.signedIn = false; return route.fallback(); });
   await page.route('**/rest/v1/books?*', route => {
     const query = new URL(route.request().url()).searchParams;
     if (query.get('id')?.startsWith('eq.')) return route.fulfill({ json: state.book.archived_at && !state.signedIn ? null : state.book });

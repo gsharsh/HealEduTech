@@ -38,12 +38,13 @@ test('help contents links focus the chosen section without losing its language',
   await page.screenshot({ path: testInfo.outputPath('privacy-contents.png'), fullPage: true });
 });
 
-test('book cards have concise links, navigable titles and a full-card click target', async ({ page }) => {
+test('book cards have a descriptive single link, navigable title and full-card click target', async ({ page }) => {
   await page.goto('/library');
   const card = page.locator('.catalogue-book-card').first();
-  const link = card.getByRole('link', { name: 'A Small Discovery', exact: true });
+  const link = card.getByRole('link', { name: /A Small Discovery/ });
   await expect(card.getByRole('heading', { name: 'A Small Discovery', exact: true, level: 2 })).toBeVisible();
   await expect(link).toHaveCount(1);
+  await expect(link).toHaveAccessibleName(/A Small Discovery.*1 copy available/);
   await expect(card.getByRole('link')).toHaveCount(1);
   const cover = await card.locator('.book-cover').boundingBox();
   if (!cover) throw new Error('The catalogue cover must have a visible click target.');

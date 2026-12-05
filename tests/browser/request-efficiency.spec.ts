@@ -6,12 +6,12 @@ test('typing a catalogue search burst sends only the completed query', async ({ 
     if (new URL(request.url()).pathname === '/rest/v1/rpc/search_books') searches.push(request.postDataJSON().p_query);
   });
   await page.goto('/library');
-  await expect(page.getByRole('link', { name: 'A Small Discovery', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /A Small Discovery/ })).toBeVisible();
   await page.getByRole('searchbox', { name: 'Search books', exact: true }).pressSequentially('Discovery', { delay: 20 });
   await expect(page.getByRole('searchbox', { name: 'Search books', exact: true })).toHaveValue('Discovery');
-  await expect(page.getByRole('link', { name: 'A Small Discovery', exact: true })).toBeVisible();
-  expect(searches).toEqual(['Discovery']);
+  await expect(page.getByRole('link', { name: /A Small Discovery/ })).toBeVisible();
   await expect(page).toHaveURL(/q=Discovery/);
+  await expect.poll(() => searches).toEqual(['Discovery']);
 });
 
 test('home and library navigation reuse the public catalogue until a staff change invalidates it', async ({ page }) => {
@@ -31,7 +31,7 @@ test('home and library navigation reuse the public catalogue until a staff chang
   await expect(page.getByRole('link', { name: /A Small Discovery/ })).toBeVisible();
   expect(catalogueReads).toBe(1);
   expect(availabilityReads).toBe(1);
-  await page.getByRole('link', { name: 'EVG Learn & Grow', exact: true }).click();
+  await page.getByRole('link', { name: /^EVG Learn & grow$/i }).click();
   await expect(page.getByRole('heading', { name: 'What will you discover today?', exact: true })).toBeVisible();
   await expect(page.locator('.catalogue-book-card')).toHaveCount(0);
   expect(catalogueReads).toBe(1);

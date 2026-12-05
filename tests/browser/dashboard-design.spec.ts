@@ -107,7 +107,8 @@ test('staff desk and administration provide accessible shortcuts for library and
     if (route === '/staff') {
       await expect(page.getByRole('tab', { name: /Lend a book/ })).toBeVisible();
       await expect(page.locator('.evg-staff-nav').getByRole('link', { name: 'Catalogue', exact: true })).toHaveAttribute('href', '/staff/catalogue');
-      await expect(page.locator('.desk-tools').getByRole('link', { name: 'Students', exact: true })).toHaveAttribute('href', '/staff/students');
+      await expect(page.locator('.evg-staff-nav').getByRole('link', { name: 'Students', exact: true })).toHaveAttribute('href', '/staff/students');
+      await expect(page.getByRole('region', { name: 'Other desk tools', exact: true }).getByRole('link', { name: 'Reports', exact: true })).toHaveAttribute('href', '/staff?view=reports');
     }
     else await expect(page.getByRole('heading', { name: 'Staff permissions', exact: true })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
