@@ -3,7 +3,8 @@ begin;
 insert into auth.users(id,email) values
  ('93000000-0000-4000-8000-000000000001','lifecycle-staff@example.invalid'),
  ('93000000-0000-4000-8000-000000000002','lifecycle-reader@example.invalid'),
- ('93000000-0000-4000-8000-000000000003','lifecycle-outsider@example.invalid');
+ ('93000000-0000-4000-8000-000000000003','lifecycle-outsider@example.invalid'),
+ ('93000000-0000-4000-8000-000000000004','lifecycle-borrower@example.invalid');
 insert into public.staff_members(user_id,role) values('93000000-0000-4000-8000-000000000001','librarian');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"93000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
@@ -30,14 +31,14 @@ select set_config('test.copy',(select min(id::text) from public.book_copies wher
 select set_config('test.snapshot',(select catalogue_private.book_snapshot(b)::text from public.books b where id='94000000-0000-4000-8000-000000000001'),true);
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"93000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
-select public.register_circulation_borrower('93000000-0000-4000-8000-000000000002','Lifecycle reader');
-select public.checkout_circulation_copy('95000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002',current_setting('test.copy')::uuid,current_date+7);
+select public.register_circulation_borrower('93000000-0000-4000-8000-000000000004','Lifecycle borrower');
+select public.checkout_circulation_copy('95000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000004',current_setting('test.copy')::uuid,current_date+7);
 select public.set_catalogue_book_archived('94000000-0000-4000-8000-000000000001',true,current_setting('test.snapshot')::jsonb);
 -- Recorded retries survive archival; fresh requests do not.
-select public.checkout_circulation_copy('95000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000002',current_setting('test.copy')::uuid,current_date+7);
+select public.checkout_circulation_copy('95000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000004',current_setting('test.copy')::uuid,current_date+7);
 do $$ begin
  begin
-  perform public.checkout_circulation_copy('95000000-0000-4000-8000-000000000002','93000000-0000-4000-8000-000000000002',current_setting('test.copy')::uuid,current_date+7);
+  perform public.checkout_circulation_copy('95000000-0000-4000-8000-000000000002','93000000-0000-4000-8000-000000000004',current_setting('test.copy')::uuid,current_date+7);
   raise exception 'Archived title accepted new checkout';
  exception when object_not_in_prerequisite_state then null; end;
 end $$;
@@ -49,6 +50,11 @@ do $$ begin
   perform public.set_catalogue_book_archived('94000000-0000-4000-8000-000000000001',false,current_setting('test.snapshot')::jsonb);
   raise exception 'Stale snapshot accepted';
  exception when sqlstate 'PT409' then null; end;
+end $$;
+select set_config('request.jwt.claims','{"sub":"93000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
+do $$ begin
+ if not exists(select 1 from public.books where id='94000000-0000-4000-8000-000000000001') then raise exception 'Past borrower lost archived metadata'; end if;
+ if not exists(select 1 from public.list_my_loans() where copy_id=current_setting('test.copy')::uuid and book_copies->'books'->>'title_en'='Lifecycle') then raise exception 'Archived loan disappeared from borrower history'; end if;
 end $$;
 select set_config('request.jwt.claims','{"sub":"93000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
 do $$ begin
@@ -71,6 +77,7 @@ end $$;
 set local role anon;
 do $$ begin
  if exists(select 1 from public.books where id='94000000-0000-4000-8000-000000000001') then raise exception 'Anonymous archive access'; end if;
+ if exists(select 1 from public.book_availability where book_id='94000000-0000-4000-8000-000000000001') then raise exception 'Anonymous availability exposed archived ID'; end if;
  if has_function_privilege('anon','public.set_catalogue_book_archived(uuid,boolean,jsonb)','EXECUTE') then raise exception 'Anonymous archive mutation'; end if;
 end $$;
 reset role;

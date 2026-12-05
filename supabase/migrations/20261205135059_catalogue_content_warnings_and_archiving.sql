@@ -92,15 +92,29 @@ $$;
 revoke all on function catalogue_private.book_snapshot(public.books) from public,anon,authenticated;
 create function public.set_catalogue_book_archived(p_book_id uuid,p_archived boolean,p_expected jsonb)
 returns boolean language plpgsql security definer set search_path='' as $$
-declare b public.books;
+declare
+ b public.books;
+ expected_keys text[] := array['title_en','title_vi','author','language','topic',
+  'description_en','description_vi','cover_url','location','content_warning_en',
+  'content_warning_vi','archived_at','total_copies'];
 begin
  perform circulation_private.require_staff();
  if p_book_id is null or p_archived is null or p_expected is null or jsonb_typeof(p_expected)<>'object' then
   raise exception 'Book, archive state and confirmed details are required' using errcode='22023'; end if;
+ if not(p_expected ?& expected_keys) or p_expected - expected_keys <> '{}'::jsonb
+ or exists(select 1 from jsonb_each(p_expected) e where e.key not in ('total_copies','archived_at') and jsonb_typeof(e.value)<>'string')
+ or jsonb_typeof(p_expected->'total_copies') is distinct from 'number'
+ or p_expected->>'total_copies' !~ '^[0-9]+$'
+ or jsonb_typeof(p_expected->'archived_at') not in ('null','string') then
+  raise exception 'The confirmed book details have an invalid shape' using errcode='22023'; end if;
  select * into b from public.books where id=p_book_id for update;
  if not found then return false; end if;
  if jsonb_typeof(p_expected->'archived_at')='string' then
-  p_expected:=jsonb_set(p_expected,'{archived_at}',to_jsonb((p_expected->>'archived_at')::timestamptz));
+  begin
+   p_expected:=jsonb_set(p_expected,'{archived_at}',to_jsonb((p_expected->>'archived_at')::timestamptz));
+  exception when invalid_datetime_format or datetime_field_overflow then
+   raise exception 'Invalid archive timestamp' using errcode='22023';
+  end;
  end if;
  if catalogue_private.book_snapshot(b) is distinct from p_expected then
   raise exception 'The book changed. Refresh its details and confirm again.' using errcode='PT409'; end if;

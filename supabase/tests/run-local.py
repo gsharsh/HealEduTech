@@ -303,21 +303,36 @@ class LocalAudit:
         remove_sql = f"select public.remove_unused_catalogue_book('{book}','{expected}'::jsonb);"
         result = self.pair("checkout-vs-remove-book", "staff", checkout_sql, remove_sql)
         state = json.loads(self.sql(f"select json_build_array((select count(*) from public.books where id='{book}'),(select count(*) from public.loans where copy_id='{copy}'));", "checkout-vs-remove-final"))
-        self.report['concurrency'].append({"name": "concurrent checkout prevents catalogue removal", "clients": result, "book_and_loans": state,
-            "pass": result['first_exit'] == 0 and result['second_sqlstate'] == 'P0001' and 'EVG_BOOK_HAS_HISTORY' in (result['second_error'] or '') and state == [1,1]})
+        archived = self.sql(f"select archived_at is not null from public.books where id='{book}';", "checkout-vs-archive-state")
+        self.report['concurrency'].append({"name": "checkout then archive preserves the active loan", "clients": result, "book_and_loans": state, "archived": archived,
+            "pass": result['first_exit'] == 0 and result['second_exit'] == 0 and archived == 't' and state == [1,1]})
         self.reset_loans()
+        self.sql(f"update public.books set archived_at=null where id='{book}';", "catalogue-restore-for-edit")
         edit_sql = f"select public.set_book_copy_count('{book}','Changed concurrently','Sách thử nghiệm','','bilingual','stories','','',1);"
         result = self.pair("edit-book-vs-stale-remove", "staff", edit_sql, remove_sql)
         title = self.sql(f"select title_en from public.books where id='{book}';", "edit-vs-remove-final")
-        self.report['concurrency'].append({"name": "concurrent catalogue edit invalidates deletion confirmation", "clients": result, "title": title,
+        self.report['concurrency'].append({"name": "concurrent catalogue edit invalidates archive confirmation", "clients": result, "title": title,
             "pass": result['first_exit'] == 0 and result['second_sqlstate'] == 'PT409' and title == 'Changed concurrently'})
         snapshot['title_en'] = 'Changed concurrently'
         expected = json.dumps(snapshot).replace("'", "''")
         remove_sql = f"select public.remove_unused_catalogue_book('{book}','{expected}'::jsonb);"
         result = self.pair("remove-book-vs-checkout", "staff", remove_sql, checkout_sql)
         state = json.loads(self.sql(f"select json_build_array((select count(*) from public.books where id='{book}'),(select count(*) from public.loans where copy_id='{copy}'));", "remove-vs-checkout-final"))
-        self.report['concurrency'].append({"name": "catalogue removal prevents concurrent checkout of deleted copy", "clients": result, "book_and_loans": state,
-            "pass": result['first_exit'] == 0 and result['second_sqlstate'] == '23503' and state == [0,0]})
+        preserved = json.loads(self.sql(f"select json_build_array((select archived_at is not null from public.books where id='{book}'),(select count(*) from public.book_copies where book_id='{book}'));", "archive-vs-checkout-state"))
+        self.report['concurrency'].append({"name": "archive prevents new checkout and preserves the copy", "clients": result, "book_and_loans": state, "archive_and_copies": preserved,
+            "pass": result['first_exit'] == 0 and result['second_sqlstate'] == '55000' and state == [1,0] and preserved == [True,1]})
+        self.sql(f"update public.books set archived_at=null where id='{book}';", "catalogue-restore-for-reading")
+        reading = f"insert into public.reading_records(user_id,book_id,status) values ('{USER['one']}','{book}','currently_reading');"
+        # Reader's FOR SHARE on the parent serializes with archive's FOR UPDATE.
+        result = self.pair("reading-vs-archive", "one", reading, remove_sql, user2="staff")
+        state = json.loads(self.sql(f"select json_build_array((select archived_at is not null from public.books where id='{book}'),(select count(*) from public.reading_records where book_id='{book}'));", "reading-vs-archive-final"))
+        self.report['concurrency'].append({"name": "first reading then archive preserves history", "clients": result, "archive_and_readings": state,
+            "pass": result['first_exit'] == 0 and result['second_exit'] == 0 and state == [True,1]})
+        self.sql(f"delete from public.reading_records where book_id='{book}'; update public.books set archived_at=null where id='{book}';", "catalogue-reset-for-archive-first")
+        result = self.pair("archive-vs-reading", "staff", remove_sql, reading, user2="one")
+        state = json.loads(self.sql(f"select json_build_array((select archived_at is not null from public.books where id='{book}'),(select count(*) from public.reading_records where book_id='{book}'));", "archive-vs-reading-final"))
+        self.report['concurrency'].append({"name": "archive prevents new reading addition", "clients": result, "archive_and_readings": state,
+            "pass": result['first_exit'] == 0 and result['second_sqlstate'] == '55000' and state == [True,0]})
         self.sql("update public.circulation_policy set enabled=false;", "catalogue-removal-disable-circulation")
 
 
@@ -348,7 +363,7 @@ def main() -> int:
         except Exception as error:
             audit.report["cleanup_error"] = str(error)
         (output / "results.json").write_text(json.dumps(audit.report, indent=2))
-    success = not audit.report.get("error") and not audit.report.get("cleanup_error") and all(s['status'] == 'pass' for s in audit.report['suites']) and len(audit.report['concurrency']) == 18 and all(c['pass'] for c in audit.report['concurrency'])
+    success = not audit.report.get("error") and not audit.report.get("cleanup_error") and all(s['status'] == 'pass' for s in audit.report['suites']) and len(audit.report['concurrency']) == 20 and all(c['pass'] for c in audit.report['concurrency'])
     print(json.dumps({"pass": success, "migrations": len(audit.report['migrations']), "sql_suites_passed": sum(s['status'] == 'pass' for s in audit.report['suites']), "concurrency_passed": sum(c['pass'] for c in audit.report['concurrency']), "cluster_removed": audit.report.get('cluster_removed', False), "evidence": str(output)}, indent=2))
     return 0 if success else 1
 

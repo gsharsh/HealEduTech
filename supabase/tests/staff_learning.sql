@@ -54,8 +54,9 @@ do $$ declare result jsonb; expected jsonb; invalid jsonb; begin
   if jsonb_array_length(result->'reading_topics')<>2 then raise exception 'Topic summary missing'; end if;
   result := public.staff_list_student_reading('81000000-0000-4000-8000-000000000002');
   if not ((result->'items'->0) ? 'reading_started_at') or position('PRIVATE-TEACHING-NOTE' in result::text)>0 then raise exception 'Unsafe reading projection'; end if;
-  begin perform public.remove_unused_catalogue_book('82000000-0000-4000-8000-000000000001',(select snapshot from confirmed_book_snapshots where id='82000000-0000-4000-8000-000000000001')); raise exception 'History removed'; exception when sqlstate 'P0001' then if sqlerrm <> 'EVG_BOOK_HAS_HISTORY' then raise; end if; end;
-  begin perform public.remove_unused_catalogue_book('82000000-0000-4000-8000-000000000004',(select snapshot from confirmed_book_snapshots where id='82000000-0000-4000-8000-000000000004')); raise exception 'Loan history removed'; exception when sqlstate 'P0001' then if sqlerrm <> 'EVG_BOOK_HAS_HISTORY' then raise; end if; end;
+  perform public.remove_unused_catalogue_book('82000000-0000-4000-8000-000000000001',(select snapshot from confirmed_book_snapshots where id='82000000-0000-4000-8000-000000000001'));
+  perform public.remove_unused_catalogue_book('82000000-0000-4000-8000-000000000004',(select snapshot from confirmed_book_snapshots where id='82000000-0000-4000-8000-000000000004'));
+  if (select count(*) from public.books where id in ('82000000-0000-4000-8000-000000000001','82000000-0000-4000-8000-000000000004') and archived_at is not null) <> 2 then raise exception 'Historical titles were not archived'; end if;
   select snapshot into expected from confirmed_book_snapshots where id='82000000-0000-4000-8000-000000000002';
   foreach invalid in array array[null::jsonb,'null'::jsonb,'[]'::jsonb,'{}'::jsonb,expected-'title_en',
     expected||'{"unexpected":true}'::jsonb,expected||'{"total_copies":"1"}'::jsonb,
@@ -69,14 +70,17 @@ do $$ declare result jsonb; expected jsonb; invalid jsonb; begin
   perform public.set_book_copy_count('82000000-0000-4000-8000-000000000002','Updated unused title','Sách chưa dùng','','bilingual','stories','','',2);
   begin perform public.remove_unused_catalogue_book('82000000-0000-4000-8000-000000000002',expected); raise exception 'Stale copy-count confirmation removed changed inventory'; exception when sqlstate 'PT409' then null; end;
   expected := expected || '{"total_copies":2}'::jsonb;
-  if not public.remove_unused_catalogue_book('82000000-0000-4000-8000-000000000002',expected) then raise exception 'Freshly confirmed unused title not removed'; end if;
-  if public.remove_unused_catalogue_book('82000000-0000-4000-8000-000000000002',expected) then raise exception 'Repeated removal should report absent'; end if;
+  if not public.remove_unused_catalogue_book('82000000-0000-4000-8000-000000000002',expected) then raise exception 'Freshly confirmed title not archived'; end if;
+  begin perform public.remove_unused_catalogue_book('82000000-0000-4000-8000-000000000002',expected); raise exception 'Stale repeated archive confirmation accepted'; exception when sqlstate 'PT409' then null; end;
 end $$;
 reset role;
 do $$ begin
-  if exists(select 1 from public.book_copies where id='83000000-0000-4000-8000-000000000001') then raise exception 'Orphan copy'; end if;
+  if not exists(select 1 from public.book_copies where id='83000000-0000-4000-8000-000000000001') then raise exception 'Archive deleted an unused copy'; end if;
+  if (select count(*) from public.books where id::text like '82000000-%')<>4 then raise exception 'Archive physically deleted a title'; end if;
+  if not exists(select 1 from public.loans where id='84000000-0000-4000-8000-000000000004')
+    or not exists(select 1 from public.reading_records where book_id='82000000-0000-4000-8000-000000000001') then raise exception 'Archive lost historical references'; end if;
   if has_function_privilege('anon','public.remove_unused_catalogue_book(uuid,jsonb)','execute') then raise exception 'Anonymous removal grant'; end if;
   if to_regprocedure('public.remove_unused_catalogue_book(uuid)') is not null then raise exception 'Unsafe legacy deletion signature still exists'; end if;
 end $$;
-select 'PASS: recorded reading dates, unknown history, staff topics, private notes and snapshot-protected catalogue removal';
+select 'PASS: recorded reading dates, unknown history, staff topics, private notes and snapshot-protected catalogue archival';
 rollback;
