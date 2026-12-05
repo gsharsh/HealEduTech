@@ -16,7 +16,6 @@ export function AppShell() {
   const copy = libraryTranslations[i18n.language === 'vi' ? 'vi' : 'en'];
   const { pathname, search, hash } = useLocation();
   const isHome = getPublicRoute(pathname)?.key === 'home';
-  const followupActive = pathname === '/staff/circulation' && new URLSearchParams(search).get('status') === 'followup';
   const alerts = useStaffAlerts(pathname);
   const isVietnamese = i18n.language === 'vi';
   const language = isVietnamese ? 'vi' : 'en';
@@ -56,7 +55,7 @@ export function AppShell() {
     observer.observe(nav);
     observer.observe(current);
     return () => observer.disconnect();
-  }, [pathname, followupActive, language, canOpenDesk, staffRole]);
+  }, [pathname, search, language, canOpenDesk, staffRole]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -249,13 +248,9 @@ export function AppShell() {
 
       {isStaffArea && user && accessStatus === 'ready' && staffRole && (
         <nav ref={staffNavRef} className="evg-staff-nav" aria-label={t('access.navigation')}>
-          <NavLink end to="/staff">{t('access.openDesk')}</NavLink>
-          <NavLink to="/staff/dashboard">{isVietnamese ? 'Thống kê' : 'Dashboard'}</NavLink>
-          <NavLink to="/staff/students">{isVietnamese ? 'Học sinh' : 'Students'}</NavLink>
+          <NavLink end to="/staff">{isVietnamese ? 'Mượn và trả' : 'Borrow & return'}</NavLink>
           <NavLink to="/staff/catalogue">{t('access.catalogue')}</NavLink>
-          <NavLink to="/staff/circulation" aria-current={followupActive ? false : 'page'} className={({ isActive }) => isActive && !followupActive ? 'active' : ''}>{t('access.circulation')}</NavLink>
-          <Link to="/staff/circulation?status=followup" className={followupActive ? 'active' : undefined} aria-current={followupActive ? 'page' : undefined}>{isVietnamese ? 'Cần theo dõi' : 'Needs attention'}{alerts.count !== null && alerts.count > 0 && <span className="staff-alert-badge">{alerts.count}</span>}</Link>
-          {staffRole === 'administrator' && <NavLink to="/admin/settings">{t('access.administration')}</NavLink>}
+          <NavLink to="/staff/students">{isVietnamese ? 'Học sinh' : 'Students'}</NavLink>
         </nav>
       )}
 

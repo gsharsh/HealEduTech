@@ -82,7 +82,7 @@ test('Library desk foregrounds daily tasks and keeps a single staff navigation r
   await expect(page.getByRole('tab', { name: /Return a book/ })).toBeInViewport();
   await expect(page.locator('.desk-tools')).toHaveCount(0);
   const tools = page.locator('.evg-staff-nav');
-  for (const [name, path] of [['Catalogue', '/staff/catalogue'], ['Students', '/staff/students'], ['Dashboard', '/staff/dashboard']]) {
+  for (const [name, path] of [['Catalogue', '/staff/catalogue'], ['Students', '/staff/students'], ['Borrow & return', '/staff']]) {
     const link = tools.getByRole('link', { name, exact: true });
     await expect(link).toHaveAttribute('href', path);
   }

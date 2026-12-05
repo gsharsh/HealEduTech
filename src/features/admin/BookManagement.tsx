@@ -10,6 +10,7 @@ import { staffPageNumber } from '../circulation/followUpLogic';
 import { notifyStaffDataChanged } from './staffData';
 import { StaffActionDialog } from './StaffActionDialog';
 import { teachingCopy } from './teachingCopy';
+import { catalogueLocationSupport, CatalogueLocationUnavailableError } from '../library/catalogueCompatibility';
 import './admin.css';
 
 const emptyBook: NewBook = { title_en: '', title_vi: '', author: '', language: 'vi', topic: 'stories', location: '', description_en: '', description_vi: '', cover_url: '', copies: 1 };
@@ -48,6 +49,7 @@ function CatalogueManagement() {
   const request = useRef<AbortController | null>(null);
   const saving = useRef(false);
   const [books, setBooks] = useState<CatalogueBook[]>([]);
+  const [locationReady, setLocationReady] = useState<boolean | null>(null);
   const [catalogueState, setCatalogueState] = useState<'loading' | 'ready' | 'error'>('loading');
   const viewState = loadedKey === viewKey ? catalogueState : 'loading';
   const [editor, setEditor] = useState<EditorState | null>(null);
@@ -74,7 +76,7 @@ function CatalogueManagement() {
         setParams(current => { const next = new URLSearchParams(current); next.set('page', String(lastPage + 1)); return next; }, { replace: true });
         return null;
       }
-      setLoadedKey(viewKey); setBooks(result.books); setTotal(result.total); setCatalogueState('ready');
+      setLoadedKey(viewKey); setBooks(result.books); setTotal(result.total); setCatalogueState('ready'); setLocationReady(catalogueLocationSupport());
       return result.books;
     } catch {
       if (!controller.signal.aborted) { setLoadedKey(viewKey); setCatalogueState('error'); }
@@ -166,7 +168,7 @@ function CatalogueManagement() {
               <div className="form-grid">{(['title_en', 'title_vi', 'author'] as const).map(field => <label key={field}>{t(`catalogue.${field}`)}<input value={editor.value[field]} onChange={event => setEditor(current => current ? ({ ...current, value: { ...current.value, [field]: event.target.value } } as EditorState) : current)} maxLength={200} required={field !== 'author'} /></label>)}
                 <label>{t('catalogue.language')}<select value={editor.value.language} onChange={event => setEditor(current => current ? ({ ...current, value: { ...current.value, language: event.target.value as NewBook['language'] } } as EditorState) : current)}>{(['vi', 'en', 'bilingual'] as const).map(language => <option key={language} value={language}>{t(`catalogue.${language}`)}</option>)}</select></label>
                 <label>{t('topic')}<select value={editor.value.topic} onChange={event => setEditor(current => current ? ({ ...current, value: { ...current.value, topic: event.target.value as NewBook['topic'] } } as EditorState) : current)}>{(['nature', 'stories', 'science'] as const).map(topic => <option key={topic} value={topic}>{t(`topics.${topic}`)}</option>)}</select></label>
-                <label>{t('catalogue.location')}<input value={editor.value.location} onChange={event => setEditor(current => current ? ({ ...current, value: { ...current.value, location: event.target.value } } as EditorState) : current)} maxLength={120} placeholder={t('catalogue.locationExample')} /></label>
+                <label>{t('catalogue.location')}<input value={editor.value.location} disabled={locationReady !== true} onChange={event => setEditor(current => current ? ({ ...current, value: { ...current.value, location: event.target.value } } as EditorState) : current)} maxLength={120} placeholder={t('catalogue.locationExample')} />{locationReady === false && <small>{locale === 'vi' ? 'Vị trí sẽ được bật sau khi cập nhật cơ sở dữ liệu.' : 'Location will be available after the database update.'}</small>}</label>
                 <label className="form-grid__wide">{t('catalogue.coverUrl')}<input type="url" value={editor.value.cover_url} onChange={event => setEditor(current => current ? ({ ...current, value: { ...current.value, cover_url: event.target.value } } as EditorState) : current)} maxLength={1000} placeholder="https://…" /></label>
                 {editor.mode === 'new' ? <label>{t('catalogue.copies')}<input type="number" min={1} max={100} step={1} required value={editor.value.copies} onChange={event => setEditor(current => current?.mode === 'new' ? { ...current, value: { ...current.value, copies: Number(event.target.value) } } : current)} /></label>
                   : <label>{t('catalogue.totalCopies')}<input type="number" min={1} max={100} step={1} required value={editor.value.totalCopies} onChange={event => setEditor(current => current?.mode === 'edit' ? { ...current, value: { ...current.value, totalCopies: Number(event.target.value) } } : current)} /><small>{t('catalogue.registeredCopies', { count: editor.registeredCopies })}</small></label>}
@@ -177,7 +179,7 @@ function CatalogueManagement() {
             </fieldset></form>
           </section>}
           {status === 'saved' && <p className="admin-notice" role="status">{t('catalogue.saved')}</p>}
-          {status === 'error' && <p role="alert" className="form-error admin-notice">{requestFailureMessage(saveFailure, i18n.language, t('catalogue.saveError'))}</p>}
+          {status === 'error' && <p role="alert" className="form-error admin-notice">{saveFailure instanceof CatalogueLocationUnavailableError ? (locale === 'vi' ? 'Chưa thể lưu vị trí. Hãy cập nhật cơ sở dữ liệu trước; thông tin bạn nhập vẫn được giữ lại.' : 'Location cannot be saved until the database update is applied. Your draft has been kept.') : requestFailureMessage(saveFailure, i18n.language, t('catalogue.saveError'))}</p>}
           {status === 'cover-error' && <p role="alert" className="form-error admin-notice">{t('catalogue.coverSaveError')}</p>}
           <section className="admin-inventory" aria-labelledby="inventory-title"><div className="admin-inventory__heading"><div><span className="eyebrow">{t('catalogue.inventoryEyebrow')}</span><h2 id="inventory-title">{t('catalogue.inventoryTitle')}</h2></div><button className="secondary" type="button" disabled={busy || viewState === 'loading'} onClick={reloadCatalogue}>{t('catalogue.refresh')}</button></div>
             <form className="admin-inventory__search" onSubmit={applySearch} role="search">
