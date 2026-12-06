@@ -344,6 +344,14 @@
     "account": "Tài khoản",
     "title": "Cùng nhau trưởng thành.",
     "signInTitle": "Chào mừng bạn trở lại.",
+    "studentSignInTitle": "Mở Sách của em.",
+    "studentCode": "Mã thư viện",
+    "studentPin": "Mã PIN 4 chữ số",
+    "studentSignIn": "Mở Sách của em",
+    "studentCredentialsInvalid": "Hãy nhập đúng mã thư viện và PIN bốn chữ số hoặc nhờ nhân viên thư viện hỗ trợ.",
+    "studentSignedIn": "Tài khoản học sinh",
+    "staffOnly": "Đăng nhập này dành cho nhân viên thư viện đã được duyệt. Học sinh dùng Mã thư viện và PIN trong Việc đọc của tôi.",
+    "staffSignIn": "Đăng nhập nhân viên",
     "signInSubtitle": "Đăng nhập để tiếp tục hành trình đọc sách của bạn.",
     "registerTitle": "Tạo tài khoản của bạn.",
     "recoverTitle": "Đặt lại mật khẩu.",
@@ -395,7 +403,9 @@
     "sharedDevice": "Đang dùng thiết bị chung? Hãy đăng xuất khi dùng xong.",
     "browse": "Tiếp tục khám phá",
     "notConfigured": "Tài khoản chưa được kết nối. Bạn vẫn có thể xem bản thiết kế mẫu.",
-    "pilotBanner": "Tài khoản và thư viện: thử nghiệm trực tiếp · Học tập, hoạt động và chia sẻ: bản mẫu"
+    "pilotBanner": "Tài khoản và thư viện: thử nghiệm trực tiếp · Học tập, hoạt động và chia sẻ: bản mẫu",
+    "studentAccessUnavailable": "Chưa thể kết nối thư viện. Hãy thử lại sau một lát.",
+    "signOutFailed": "Chưa thể đăng xuất. Hãy thử lại hoặc nhờ nhân viên giúp trước khi rời máy."
   },
   "catalogue": {
     "body": "Khám phá những cuốn sách do nhân viên EVG đăng ký.",
@@ -493,6 +503,7 @@
   "staffAccess": {
     "eyebrow": "Quyền truy cập",
     "title": "Quyền nhân viên",
+    "directoryTitle": "Danh bạ nhân viên",
     "refresh": "Tải lại",
     "signedInRole": "{{email}} đang đăng nhập với vai trò {{role}}.",
     "signedInNoRole": "{{email}} đang đăng nhập nhưng chưa có quyền nhân viên.",
@@ -505,6 +516,7 @@
     "role": "Vai trò",
     "grant": "Lưu quyền nhân viên",
     "saved": "Đã lưu quyền nhân viên.",
+    "invited": "Đã tạo lời mời. Hãy sao chép liên kết kích hoạt bên dưới.",
     "revoked": "Đã thu hồi quyền nhân viên.",
     "updated": "Cập nhật",
     "actions": "Thao tác",

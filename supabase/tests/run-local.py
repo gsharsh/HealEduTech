@@ -33,10 +33,12 @@ COPIES = ["62000000-0000-4000-8000-000000000001", "62000000-0000-4000-8000-00000
 BOOTSTRAP = """create role anon nologin;
 create role authenticated nologin;
 create role authenticator nologin;
+create role service_role nologin bypassrls;
 create schema auth;
 create schema extensions;
 create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, created_at timestamptz default now(),
-  raw_user_meta_data jsonb default '{}');
+  raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{}',last_sign_in_at timestamptz);
+create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id) on delete cascade);
 create function auth.uid() returns uuid language sql stable as $$
 select coalesce(nullif(current_setting('request.jwt.claim.sub',true),''),
   nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid;
@@ -47,7 +49,10 @@ grant execute on function auth.uid() to anon, authenticated;
 
 
 def auth(name: str) -> str:
-    claims = json.dumps({"sub": USER[name], "role": "authenticated"})
+    values = {"sub": USER[name], "role": "authenticated"}
+    if name in ("one", "two"):
+        values.update({"session_id": USER[name], "app_metadata": {"account_kind": "student", "student_session_version": 1}})
+    claims = json.dumps(values)
     return f"set local role authenticated; select set_config('request.jwt.claims','{claims}',true);"
 
 
@@ -172,7 +177,12 @@ class LocalAudit:
           insert into public.book_copies(id,book_id,inventory_code) values ('{COPIES[0]}','{BOOK}','EVG-AUDIT-001'),('{COPIES[1]}','{BOOK}','EVG-AUDIT-002');
           begin;{auth('admin')}select public.configure_circulation(true,1,'Asia/Ho_Chi_Minh');commit;
           begin;{auth('staff')}select public.register_circulation_borrower('{USER['one']}','Synthetic One');
-          select public.register_circulation_borrower('{USER['two']}','Synthetic Two');commit;""", "concurrency-setup")
+          select public.register_circulation_borrower('{USER['two']}','Synthetic Two');commit;
+          update auth.users set raw_app_meta_data='{{"account_kind":"student","student_session_version":1}}' where id in ('{USER['one']}','{USER['two']}');
+          update student_private.credentials set pin_hash=extensions.crypt('1234',extensions.gen_salt('bf',10)) where user_id in ('{USER['one']}','{USER['two']}');
+          insert into auth.sessions(id,user_id) values ('{USER['one']}','{USER['one']}'),('{USER['two']}','{USER['two']}');
+          select public.authorize_student_session('{USER['one']}',1,'{USER['one']}');
+          select public.authorize_student_session('{USER['two']}',1,'{USER['two']}');""", "concurrency-setup")
         checks = self.report["concurrency"]
         result = self.pair("interests-replacement", "one", "select public.replace_my_interests(array['nature']);", "select public.replace_my_interests(array['stories']);")
         topics = json.loads(self.sql(f"select json_agg(topic order by topic) from public.learner_interests where user_id='{USER['one']}';", "interests-final"))
@@ -335,6 +345,35 @@ class LocalAudit:
             "pass": result['first_exit'] == 0 and result['second_sqlstate'] == '55000' and state == [True,0]})
         self.sql("update public.circulation_policy set enabled=false;", "catalogue-removal-disable-circulation")
 
+    def concurrent_students(self):
+        user = '69000000-0000-4000-8000-000000000001'
+        session = '69000000-0000-4000-8000-000000000002'
+        self.sql(f"""insert into auth.users(id,email,raw_app_meta_data) values
+          ('{user}','concurrent-student@example.invalid','{{"account_kind":"student","student_session_version":1}}');
+          insert into auth.sessions(id,user_id) values ('{session}','{user}');""", "student-concurrency-setup")
+        register = f"select public.register_library_student('{user}','Concurrent student','School','Class','1234');"
+        result = self.pair("student-registration-retry", "staff", register, register)
+        state = json.loads(self.sql(f"select json_build_array((select count(*) from public.circulation_borrowers where user_id='{user}'),(select session_version from student_private.credentials where user_id='{user}'));", "student-registration-final"))
+        self.report['concurrency'].append({"name": "concurrent student registration is idempotent", "clients": result, "rows_and_version": state,
+            "pass": result['first_exit'] == 0 and result['second_exit'] == 0 and state == [1,1]})
+        code = self.sql(f"select student_code from public.circulation_borrowers where user_id='{user}';", "student-concurrency-code")
+        failed_login = f"set local role service_role;select public.student_access_login('{code}','0000');"
+        result = self.pair("student-pin-failure-count", "staff", failed_login, failed_login)
+        count = int(self.sql(f"select failures from student_private.login_attempts where student_code='{code}';", "student-pin-failure-final"))
+        self.report['concurrency'].append({"name": "concurrent wrong PIN attempts share one counter", "clients": result, "failures": count,
+            "pass": result['first_exit'] == 0 and result['second_exit'] == 0 and count == 2})
+        reset = f"select public.reset_library_student_pin('{user}','5678');"
+        authorize_old = f"set local role service_role;select public.authorize_student_session('{user}',1,'{session}');"
+        result = self.pair("student-reset-vs-old-login", "staff", reset, authorize_old)
+        state = json.loads(self.sql(f"select json_build_array((select session_version from student_private.credentials where user_id='{user}'),(select count(*) from student_private.sessions where user_id='{user}'));", "student-reset-old-login-final"))
+        self.report['concurrency'].append({"name": "PIN reset prevents concurrent old login authorization", "clients": result, "version_and_sessions": state,
+            "pass": result['first_exit'] == 0 and result['second_sqlstate'] == '42501' and state == [2,0]})
+        authorize_new = f"set local role service_role;select public.authorize_student_session('{user}',2,'{session}');"
+        result = self.pair("student-new-login-vs-reset", "staff", authorize_new, reset)
+        state = json.loads(self.sql(f"select json_build_array((select session_version from student_private.credentials where user_id='{user}'),(select count(*) from student_private.sessions where user_id='{user}'));", "student-new-login-reset-final"))
+        self.report['concurrency'].append({"name": "PIN reset clears a concurrently authorized student session", "clients": result, "version_and_sessions": state,
+            "pass": result['first_exit'] == 0 and result['second_exit'] == 0 and state == [3,0]})
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -355,6 +394,7 @@ def main() -> int:
         audit.concurrent()
         audit.concurrent_learning()
         audit.concurrent_catalogue()
+        audit.concurrent_students()
     except Exception as error:
         audit.report["error"] = str(error)
     finally:
@@ -363,7 +403,7 @@ def main() -> int:
         except Exception as error:
             audit.report["cleanup_error"] = str(error)
         (output / "results.json").write_text(json.dumps(audit.report, indent=2))
-    success = not audit.report.get("error") and not audit.report.get("cleanup_error") and all(s['status'] == 'pass' for s in audit.report['suites']) and len(audit.report['concurrency']) == 20 and all(c['pass'] for c in audit.report['concurrency'])
+    success = not audit.report.get("error") and not audit.report.get("cleanup_error") and all(s['status'] == 'pass' for s in audit.report['suites']) and len(audit.report['concurrency']) == 24 and all(c['pass'] for c in audit.report['concurrency'])
     print(json.dumps({"pass": success, "migrations": len(audit.report['migrations']), "sql_suites_passed": sum(s['status'] == 'pass' for s in audit.report['suites']), "concurrency_passed": sum(c['pass'] for c in audit.report['concurrency']), "cluster_removed": audit.report.get('cluster_removed', False), "evidence": str(output)}, indent=2))
     return 0 if success else 1
 

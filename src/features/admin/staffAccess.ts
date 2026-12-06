@@ -18,6 +18,7 @@ export interface StaffMember {
   granted_by: string | null;
   granted_by_email: string | null;
 }
+export interface StaffDirectoryMember { user_id: string; display_name: string | null; email: string; role: StaffRole; }
 
 export async function getStaffAccessStatus() {
   if (!supabase) throw new Error('Database is not configured');
@@ -38,6 +39,13 @@ export async function listStaffMembers() {
   const { data, error } = await supabase.rpc('list_staff_members');
   if (error) throw error;
   return data as StaffMember[];
+}
+
+export async function listStaffDirectory() {
+  if (!supabase) throw new Error('Database is not configured');
+  const { data, error } = await supabase.rpc('list_staff_directory');
+  if (error) throw error;
+  return data as StaffDirectoryMember[];
 }
 
 export async function setStaffAccess(email: string, role: StaffRole) {

@@ -110,7 +110,7 @@ test('staff desk and administration provide accessible shortcuts for library and
       await expect(page.locator('.evg-staff-nav').getByRole('link', { name: 'Students', exact: true })).toHaveAttribute('href', '/staff/students');
       await expect(page.getByRole('region', { name: 'Other desk tools', exact: true }).getByRole('link', { name: 'Reports', exact: true })).toHaveAttribute('href', '/staff?view=reports');
     }
-    else await expect(page.getByRole('heading', { name: 'Staff permissions', exact: true })).toBeVisible();
+    else await expect(page.getByRole('heading', { name: 'Staff directory', exact: true })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await noOverflow(page);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

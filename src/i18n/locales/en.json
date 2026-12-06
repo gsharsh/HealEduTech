@@ -344,6 +344,14 @@
     "account": "Account",
     "title": "A place to grow.",
     "signInTitle": "Welcome back.",
+    "studentSignInTitle": "Open My reading.",
+    "studentCode": "Library ID",
+    "studentPin": "4-digit PIN",
+    "studentSignIn": "Open My reading",
+    "studentCredentialsInvalid": "Enter the correct four-digit Library ID and PIN, or ask library staff for help.",
+    "studentSignedIn": "Student account",
+    "staffOnly": "This sign-in is for approved library staff. Students use My reading with their Library ID and PIN.",
+    "staffSignIn": "Staff sign-in",
     "signInSubtitle": "Sign in to keep your reading journey together.",
     "registerTitle": "Create your account.",
     "recoverTitle": "Reset your password.",
@@ -395,7 +403,9 @@
     "sharedDevice": "Using a shared device? Sign out when you finish.",
     "browse": "Continue browsing",
     "notConfigured": "Account setup is not connected yet. You can still browse the design preview.",
-    "pilotBanner": "Accounts and library: live test · Learning, activities and sharing: sample previews"
+    "pilotBanner": "Accounts and library: live test · Learning, activities and sharing: sample previews",
+    "studentAccessUnavailable": "Library access is temporarily unavailable. Please try again shortly.",
+    "signOutFailed": "We could not sign you out. Try again or ask staff for help before leaving this computer."
   },
   "catalogue": {
     "body": "Browse the books registered by EVG staff.",
@@ -495,6 +505,7 @@
   "staffAccess": {
     "eyebrow": "Access",
     "title": "Staff permissions",
+    "directoryTitle": "Staff directory",
     "refresh": "Refresh",
     "signedInRole": "{{email}} is signed in as {{role}}.",
     "signedInNoRole": "{{email}} is signed in without staff access.",
@@ -507,6 +518,7 @@
     "role": "Role",
     "grant": "Save staff access",
     "saved": "Staff access saved.",
+    "invited": "Invitation created. Copy the activation link below.",
     "revoked": "Staff access revoked.",
     "updated": "Updated",
     "actions": "Actions",

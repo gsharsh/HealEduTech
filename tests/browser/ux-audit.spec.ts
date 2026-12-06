@@ -43,8 +43,8 @@ test('sign-in cannot change method while a request is pending', async ({ page })
     await pending;
     await route.fallback();
   });
-  await page.goto('/sign-in?next=/learning');
-  await page.getByLabel('Email address', { exact: true }).fill('learner@example.invalid');
+  await page.goto('/sign-in?mode=staff&next=/learning');
+  await page.getByLabel('Email address', { exact: true }).fill('librarian@example.invalid');
   await page.getByLabel('Password', { exact: true }).fill('synthetic-passphrase-only');
   await page.locator('form').getByRole('button', { name: 'Sign in', exact: true }).click();
   try {

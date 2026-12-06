@@ -28,7 +28,7 @@ test('server rate limits preserve the review and require an explicit retry', asy
 });
 
 test('Vietnamese interest quota feedback retains selected topics', async ({ page, backend }) => {
-  await backend.signIn();
+  await backend.signIn('librarian');
   await page.goto('/account');
   await page.getByRole('switch', { name: 'Tiếng Việt / Vietnamese' }).click();
   const option = page.locator('.interest-options button').first();

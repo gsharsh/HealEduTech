@@ -9,7 +9,10 @@ Bilingual library and reading website for EVG Vietnam. Learners can browse books
 - **My reading:** private reading status, notes, and interests.
 - **Explore:** current activities, learning resources, and book suggestions. More features are in development.
 - **Library desk:** catalogue management, loans and returns, overdue follow-up, student records, and staff access.
-- **Accounts:** every new EVG account is added as an eligible learner and borrower. An administrator can remove or restore borrowing eligibility from the Students page; account and loan history remain intact.
+- **Access:** EVG staff sign in with an administrator-approved account. Staff register students with a name, school and class; students use a four-digit library ID and separate PIN for My reading. Administrators manage staff invitations and borrowing eligibility. Existing reading and loan history remains intact.
+
+The staff/student access update requires a coordinated database, Edge Function,
+Auth-settings and frontend release. See [the rollout guide](docs/STAFF_STUDENT_ACCESS_ROLLOUT.md); a code deployment alone does not enable it.
 
 Together and community training are paused and are not linked from the site. Their routes redirect to the active library experience.
 

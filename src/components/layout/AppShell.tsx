@@ -207,7 +207,7 @@ export function AppShell() {
         </nav>
         <div className="evg-header-actions">
           {canOpenDesk && <NavLink className="evg-desk-link" to="/staff">{t('access.openDesk')}{alerts.count !== null && alerts.count > 0 && <span className="staff-alert-badge" aria-label={`${alerts.count} ${isVietnamese ? 'lượt mượn quá hạn từ 7 ngày' : 'loans overdue by 7+ days'}`}>{alerts.count}</span>}</NavLink>}
-          <NavLink className="evg-account-link" to={user ? '/account' : '/sign-in'}>{user ? copy.account : copy.signIn}</NavLink>
+          {canOpenDesk && <NavLink className="evg-account-link" to="/account">{copy.account}</NavLink>}
           <div className="evg-language">
             <button
               type="button"
@@ -274,6 +274,7 @@ export function AppShell() {
           <NavLink to={publicPath('/help', language)}>{isVietnamese ? 'Trợ giúp' : 'Help'}</NavLink>
           <NavLink to={publicPath('/privacy', language)}>{isVietnamese ? 'Quyền riêng tư' : 'Privacy'}</NavLink>
           <NavLink to="/explore">{t('explore')}</NavLink>
+          {!user && <NavLink to="/sign-in?mode=staff">{isVietnamese ? 'Đăng nhập nhân viên' : 'Staff sign-in'}</NavLink>}
         </nav>
       </footer>
     </div>

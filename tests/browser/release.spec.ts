@@ -69,7 +69,7 @@ test('sign-out and the next learner do not retain the previous learner data', as
   await backend.signIn('learner');
   await expect(page.getByText('Only learner A sees this private note.', { exact: false }).first()).toBeVisible();
   await page.goto('/account');
-  await page.getByRole('button', { name: 'Sign out of this tab', exact: true }).click();
+  await page.getByRole('button', { name: /^Sign out(?: of this tab)?$/ }).click();
   await expect(page).toHaveURL(/\/sign-in(?:\?|$)/);
   await page.goto('/learning');
   await expect(page.getByRole('heading', { name: 'Your reading space' })).toBeVisible();
@@ -121,7 +121,7 @@ test('public pages share navigation and learner community has no temporary edito
 
 
 test('failed page downloads offer focused bilingual recovery', async ({ page, backend }) => {
-  await backend.signIn();
+  await backend.signIn('librarian');
   await page.route(/(?:\/src\/features\/account\/AccountPage\.tsx|\/assets\/AccountPage-[^/]+\.js)(?:\?.*)?$/, route => route.abort('failed'));
   await page.goto('/account');
   const heading = page.getByRole('heading', { name: 'This page couldn’t open.', exact: true });
@@ -139,7 +139,7 @@ test('administrator workspace loads its protected staff-management controls', as
   await backend.signIn('administrator');
   await page.goto('/admin/settings');
   await expect(page.getByRole('heading', { name: 'Administration', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Staff permissions', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Staff directory', exact: true })).toBeVisible();
   await expect(page.getByText('librarian@example.invalid', { exact: true })).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expectNoHorizontalOverflow(page);

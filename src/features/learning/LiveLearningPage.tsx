@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAccount } from '../auth/context';
 import { useTranslation } from 'react-i18next';
 import { listBooksForReading, listMyReading, saveReading, type ReadingBook, type ReadingRecord, type ReadingStatus } from './reading';
@@ -8,6 +8,7 @@ import { getCoverImageSources } from '../library/coverImages';
 import './reading.css';
 import { requestFailureMessage } from '../../lib/requestFeedback';
 import { MyLoans } from '../circulation/MyLoans';
+import { supabase } from '../../lib/supabase';
 
 type ReadingActionProps = { initialRecord: ReadingRecord; userId: string; onSaved: (record: ReadingRecord) => void };
 // Verified public-domain cover for the seeded Peter Rabbit record:
@@ -75,20 +76,33 @@ function ReadingEditor({ initialRecord, userId, onSaved }: ReadingActionProps) {
 
 export function LiveLearningPage() {
   const { user, loading } = useAccount();
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
+  const navigate = useNavigate();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState(false);
   const copy = readingTranslations[i18n.language === 'vi' ? 'vi' : 'en'];
+  async function signOut() {
+    if (!supabase || signingOut) return;
+    setSigningOut(true); setSignOutError(false);
+    try {
+      const result = await supabase.auth.signOut({ scope: 'local' });
+      if (result.error) throw result.error;
+      navigate('/sign-in?mode=student&next=/learning', { replace: true });
+    } catch { setSignOutError(true); }
+    finally { setSigningOut(false); }
+  }
   if (loading) return <p role="status">{copy.loading}</p>;
   if (!user) return <section className="signed-out-reading">
     <div className="signed-out-reading__content">
       <h1>{copy.signedOutTitle}</h1>
       <p>{copy.signInBody}</p>
       <div className="signed-out-reading__actions">
-        <Link className="primary" to="/sign-in?next=/learning">{copy.signIn}</Link>
+        <Link className="primary" to="/sign-in?mode=student&next=/learning">{copy.signIn}</Link>
         <Link className="secondary" to="/library">{copy.start}</Link>
       </div>
     </div>
   </section>;
-  return <><ReadingHistory key={user.id} userId={user.id} /><MyLoans /></>;
+  return <><div className="reading-session-actions"><p className="muted">{t('auth.sharedDevice')}</p><button className="secondary" type="button" disabled={signingOut} onClick={() => void signOut()}>{t(signingOut ? 'auth.working' : 'auth.signOut')}</button></div>{signOutError && <p className="form-error" role="alert">{t('auth.signOutFailed')}</p>}<ReadingHistory key={user.id} userId={user.id} /><MyLoans /></>;
 }
 function ReadingHistory({ userId }: { userId: string }) {
   const { i18n } = useTranslation();

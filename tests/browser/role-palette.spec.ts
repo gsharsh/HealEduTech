@@ -21,7 +21,7 @@ async function checkWorkspace(page: Page, surfaceSelector: string, name: string,
   await page.screenshot({ path: testInfo.outputPath(`role-${name}-${testInfo.project.name}.png`) });
 }
 
-test('student reading and account dashboards use cream surfaces on the official canvas', async ({ page, backend }, testInfo) => {
+test('student reading uses cream surfaces and Account returns students to My reading', async ({ page, backend }, testInfo) => {
   backend.reading.set('learner', [{
     book_id: fixtureBookId,
     status: 'currently_reading',
@@ -34,7 +34,8 @@ test('student reading and account dashboards use cream surfaces on the official 
 
   await page.goto('/account');
   await expect(page.getByRole('heading', { name: 'A Small Discovery', exact: true })).toBeVisible();
-  await checkWorkspace(page, '.account-identity', 'student-account', testInfo);
+  await expect(page).toHaveURL('/learning');
+  await checkWorkspace(page, '.reading-card', 'student-account-redirect', testInfo);
 });
 
 test('librarian desk and dashboard use cream surfaces on the official canvas', async ({ page, backend }, testInfo) => {

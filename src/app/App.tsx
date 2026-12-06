@@ -44,10 +44,11 @@ function LegacyAdminRoute() {
 }
 
 function AccountRoute() {
-  const { user, loading, recovery } = useAccount();
-  if (!loading && !user) return <Navigate to="/sign-in?next=/account" replace />;
+  const { user, loading, recovery, staffRole, accessStatus } = useAccount();
+  if (!loading && !user) return <Navigate to="/sign-in?mode=staff&next=/account" replace />;
   if (recovery) return <Navigate to="/sign-in?mode=recovery&next=/account" replace />;
-  return <RequireAuth allowDemo={false} requireStaffAccess={false}><LazyPage><AccountPage key={user?.id} /></LazyPage></RequireAuth>;
+  if (!loading && user && accessStatus === 'ready' && !staffRole) return <Navigate to="/learning" replace />;
+  return <RequireStaff allowDemo={false}><LazyPage><AccountPage key={user?.id} /></LazyPage></RequireStaff>;
 }
 
 function StaffOversightRoute({ page }: { page: 'students' | 'student' | 'dashboard' }) {
